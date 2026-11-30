@@ -1,11 +1,3 @@
-<!--
-How to use this template:
-1. Copy this whole file to deliverables/<name>/deliverable.md on your branch team/<name>. Use your first name in lowercase for <name>. If a teammate already uses that first name, add a hyphen and the first letter of your last name in lowercase. For example, use elena-b. If that name is also in use, ask Max which name to use.
-2. Replace everything in < >. Delete these instructions and the example lines you do not use.
-3. Keep the six sections, in this order. If a section is empty, write "None yet."
-4. The rules are in AGENTS.md and deliverables/README.md. The problem definition format is in skills/problem-definition/SKILL.md. The story format is in skills/user-stories/SKILL.md.
--->
-
 # Deliverable: Camila
 
 | | |
@@ -17,12 +9,12 @@ How to use this template:
 
 ## 1. Role or flow
 
-<For each user, the flows you cover and your main idea, in two or three lines.>
+My main idea: Ci sto should prevent problems **before** the trip, not fix them during it. Most of my frictions happen in the "Before" moment, from my own trips (Croatia and Puglia with friends) and my experience as the person who organises.
 
-- **Student:** <flows and main idea>
-- **Organizer:** <flows and main idea>
-- **Partner:** <flows and main idea>
-- **New ideas:** <short list, or "None yet.">
+- **Student:** find people who want the same kind of trip, get tips from young locals and trusted friends before the trip.
+- **Organizer:** get everyone's OK on the plan, know what each person needs, and see what to book and when, so the whole group owns the plan.
+- **Partner:** know that a group is verified and will show up, and get recommended by students who came before.
+- **New ideas:** "this or that" travel style questions, group OK on the plan, food needs and allergies in the profile, a trip calendar with bookings and closed or free days, local tips from public sources, Partner ratings of groups, a cancel deadline for group bookings.
 
 ## 2. Problem definition
 
@@ -238,7 +230,7 @@ so that I can accept them without fear.
 - **User:** Partner
 - **Status:** New idea
 - **Priority:** Could
-- **Screen:** `PAR-CAM-02-A`, `PAR-CAM-02-B`
+- **Screen:** `PAR-CAM-02`
 - **Friction:** `F-PAR-CAM-02`
 
 **Story**
@@ -276,14 +268,7 @@ so that I keep the right space and I do not lose a night.
 
 ## 4. Mockups
 
-| Frame | Story | Image or link | Notes |
-|---|---|---|---|
-| `STU-<ABC>-01` | STU-<ABC>-01 | [STU-<ABC>-01.png](STU-<ABC>-01.png) | <optional> |
-
-- **Figma file:** <link, or "None">
-- **Other files (videos, renders, PDFs):** <links, or "None">
-
-<Optional: paste your mockup briefs here, in the format of skills/mockup-brief/SKILL.md.>
+Work in progress.
 
 ## 5. Open questions
 
