@@ -76,7 +76,7 @@ My main idea: Ci sto should prevent problems **before** the trip, not fix them d
 - **User:** Student
 - **Status:** New idea
 - **Priority:** Could
-- **Screen:** `STU-CAM-01-A`, `STU-CAM-01-B`
+- **Screen:** `STU-CAM-01-A`, `STU-CAM-01-B`, `STU-CAM-01-C`
 - **Friction:** `F-STU-CAM-04`, `F-STU-CAM-01`
 
 **Story**
@@ -98,7 +98,7 @@ so that I join trips with people who enjoy the same things.
 - **User:** Student
 - **Status:** New idea
 - **Priority:** Should
-- **Screen:** `STU-CAM-02`
+- **Screen:** `STU-CAM-02-A`, `STU-CAM-02-B`
 - **Friction:** `F-STU-CAM-02`
 
 **Story**
@@ -120,7 +120,7 @@ so that I find the places they really go and avoid the tourist spots.
 - **User:** Student
 - **Status:** Defined
 - **Priority:** Should
-- **Screen:** `STU-CAM-03`
+- **Screen:** `STU-CAM-03-A`, `STU-CAM-03-B`
 - **Friction:** `F-STU-CAM-03`
 
 **Story**
@@ -143,7 +143,7 @@ so that I trust the recommendations from friends who like the same things as me.
 - **User:** Organizer
 - **Status:** New idea
 - **Priority:** Must
-- **Screen:** `ORG-CAM-01-A`, `ORG-CAM-01-B`
+- **Screen:** `ORG-CAM-01-A`, `ORG-CAM-01-B`, `ORG-CAM-01-C`
 - **Friction:** `F-ORG-CAM-03`, `F-ORG-CAM-02`
 
 **Story**
@@ -165,7 +165,7 @@ so that we decide together and the whole group owns the plan.
 - **User:** Organizer
 - **Status:** New idea
 - **Priority:** Should
-- **Screen:** `ORG-CAM-02`
+- **Screen:** `ORG-CAM-02-A`, `ORG-CAM-02-B`, `ORG-CAM-02-C`
 - **Friction:** `F-ORG-CAM-03`
 
 **Story**
@@ -209,7 +209,7 @@ so that I plan the days without surprises.
 - **User:** Partner
 - **Status:** New idea
 - **Priority:** Should
-- **Screen:** `PAR-CAM-01`
+- **Screen:** `PAR-CAM-01-A`, `PAR-CAM-01-B`
 - **Friction:** `F-PAR-CAM-01`, `F-PAR-CAM-03`
 
 **Story**
@@ -230,7 +230,7 @@ so that I can accept them without fear.
 - **User:** Partner
 - **Status:** New idea
 - **Priority:** Could
-- **Screen:** `PAR-CAM-02`
+- **Screen:** `PAR-CAM-02-A`, `PAR-CAM-02-B`
 - **Friction:** `F-PAR-CAM-02`
 
 **Story**
