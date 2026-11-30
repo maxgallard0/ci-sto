@@ -26,28 +26,52 @@ How to use this template:
 
 ## 2. Problem definition
 
-<For each user: context, profile, job, 3 to 5 frictions, point of view and 1 to 3 "How might we" questions. Keep it short. See section 1 of deliverables/learn.md.>
-
 ### Student
 
-- **Context:** <Where and when the problem happens, in one or two lines>
-- **Profile:** <Who the user is, what they use today and what they want>
-- **Job:** When <situation>, I want to <what the user wants to get done>, so I can <the result they want>.
+- **Context:** A long weekend or a summer trip with friends from the master's, for example Amsterdam on 5–8 December. Places are chosen from reels and TikToks. Tips come from hosts and locals only once the group is there.
+- **Profile:** An international master's student in Milan. Travels with a small group of friends. Finds ideas on Instagram, TikTok and Google Maps reviews. Wants trips that fit their own taste, with tips from people they trust.
+- **Job:** When a free weekend comes, I want to join a trip that fits what I like, so I can enjoy it with people I trust.
 
 | ID | Moment | Friction | Force | Evidence |
 |---|---|---|---|---|
-| `F-STU-<ABC>-01` | <Before / During / After> | <What stops or slows the user today, in their words> | <Push / Pull / Anxiety / Habit> | <Observed / Assumption> |
+| `F-STU-CAM-01` | Before | We picked places from reels and TikToks, and we did not know if they were right for us. | Habit | Observed |
+| `F-STU-CAM-02` | During | Only once we were there did we get good tips, from Airbnb hosts and locals. | Pull | Observed |
+| `F-STU-CAM-03` | Before | I trust some friends more than others, so a recommendation counts only if it comes from the right person. | Anxiety | Observed |
+| `F-STU-CAM-04` | Before | I did not say what I wanted from the trip, and during the trip I felt it was not my plan. | Habit | Assumption |
 
-- **Point of view:** <User> needs <need> because <insight>.
-- **How might we:** <1 to 3 questions that start with "How might we…?">
+- **Point of view:** A Student needs to know what a trip will feel like before joining, because reels and TikToks do not show if it fits them, and the trusted tips only come once they are there.
+- **How might we:** How might we help a Student get tips from people they trust before the trip, not during it?
 
 ### Organizer
 
-<Same parts as the Student above. Friction IDs start with `F-ORG-<ABC>-`.>
+- **Context:** A student who plans a trip for a group of friends: dates, flights, places and stays. During the trip, the group comes to them with every problem.
+- **Profile:** A student who often ends up organising the group trip. Uses flight search sites, Airbnb, social media and a WhatsApp group. Wants the group to enjoy the trip and to share the work.
+- **Job:** When I plan a trip for my friends, I want everyone to agree on what we do, so I can enjoy the trip too and not carry it alone.
+
+| ID | Moment | Friction | Force | Evidence |
+|---|---|---|---|---|
+| `F-ORG-CAM-01` | Before | Flights between two cities decided our dates, not what we wanted. | Push | Observed |
+| `F-ORG-CAM-02` | During | I organised everything, the group kept complaining, and I felt alone and unappreciated. | Push | Observed |
+| `F-ORG-CAM-03` | Before | Nobody said what they wanted from the trip, so I planned what I like and the others missed going out dancing. | Push | Observed |
+| `F-ORG-CAM-04` | During | The group blamed me for problems I could not control, like a broken bathroom or bad wifi at the Airbnb. | Anxiety | Observed |
+
+- **Point of view:** An Organizer needs the group to share what they want and own the plan together, because when one person decides everything, they also get the blame for everything.
+- **How might we:** How might we help the group agree on what they want before the trip starts?
 
 ### Partner
 
-<Same parts as the Student above. Friction IDs start with `F-PAR-<ABC>-`.>
+- **Context:** A hostel or a bar in Amsterdam that could host a group of students on a long weekend.
+- **Profile:** A small business that receives tourists and groups. Gets customers from booking sites and walk-ins. Wants full nights and good reviews without trouble.
+- **Job:** When a student group wants to come, I want to know they will behave and pay, so I can fill my place without losing my other customers.
+
+| ID | Moment | Friction | Force | Evidence |
+|---|---|---|---|---|
+| `F-PAR-CAM-01` | Before | I worry a student group will be loud and make a mess. | Anxiety | Assumption |
+| `F-PAR-CAM-02` | During | I worry a big loud group will scare away my other customers. | Anxiety | Assumption |
+| `F-PAR-CAM-03` | After | I worry the group will not pay, or will split the bill and leave some of it unpaid. | Anxiety | Assumption |
+
+- **Point of view:** A Partner needs to trust that a student group is real, respectful and will pay, because one bad group can cost them money and regular customers.
+- **How might we:** How might we show a Partner that a group is reliable before it arrives?
 
 ## 3. User stories
 
