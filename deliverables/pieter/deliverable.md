@@ -135,6 +135,7 @@ so that we stay even without a separate app.
 
 **Notes and questions**
 - Does Ci sto handle the payment itself, or only show the balance?
+- Reference: the structure of Wie betaalt wat, a Dutch app many students already use (costs, balance, settle up).
 
 ### Organizer
 
@@ -281,7 +282,7 @@ All frames are final mockups, 390 × 844 px, made with the colours, fonts and co
 |---|---|---|---|
 | `STU-PIE-01` | STU-PIE-01 | [STU-PIE-01.png](STU-PIE-01.png) | Plan page with "Who's in", Cerchia first, shared interests |
 | `STU-PIE-02` | STU-PIE-02 | [STU-PIE-02.png](STU-PIE-02.png) | Poll card inside the group chat |
-| `STU-PIE-03` | STU-PIE-03 | [STU-PIE-03.png](STU-PIE-03.png) | Balance and list of shared costs |
+| `STU-PIE-03` | STU-PIE-03 | [STU-PIE-03.png](STU-PIE-03.png) | Costs per day with my share per cost (+ I get back, − I owe), tabs for Balance and Settle up |
 | `ORG-PIE-01` | ORG-PIE-01 | [ORG-PIE-01.png](ORG-PIE-01.png) | Deposit overview, who has not paid |
 | `ORG-PIE-02` | ORG-PIE-02 | [ORG-PIE-02.png](ORG-PIE-02.png) | Group question with results and missing answers |
 | `ORG-PIE-03` | ORG-PIE-03 | [ORG-PIE-03.png](ORG-PIE-03.png) | Local tips, add to plan, ask Cerchia |
