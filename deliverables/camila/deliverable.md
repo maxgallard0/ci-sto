@@ -54,6 +54,7 @@ How to use this template:
 | `F-ORG-CAM-02` | During | I organised everything, the group kept complaining, and I felt alone and unappreciated. | Push | Observed |
 | `F-ORG-CAM-03` | Before | Nobody said what they wanted from the trip, so I planned what I like and the others missed going out dancing. | Push | Observed |
 | `F-ORG-CAM-04` | During | The group blamed me for problems I could not control, like a broken bathroom or bad wifi at the Airbnb. | Anxiety | Observed |
+| `F-ORG-CAM-05` | Before | To book ferries, flights, museums or a rental car, and to know which days places are closed, there is no transport or there is a fair, I check many websites and I do not know which ones to trust. | Push | Observed |
 
 - **Point of view:** An Organizer needs the group to share what they want and own the plan together, because when one person decides everything, they also get the blame for everything.
 - **How might we:** How might we help the group agree on what they want before the trip starts?
@@ -77,31 +78,93 @@ How to use this template:
 
 ### Student
 
-#### STU-<ABC>-01 · <Title that starts with a verb>
+#### STU-CAM-01 · Find people who want the same kind of trip
 
 - **User:** Student
-- **Status:** <Defined / New idea>
-- **Priority:** <Must / Should / Could / Won't>
-- **Screen:** `STU-<ABC>-01`
-- **Friction:** `F-STU-<ABC>-01`
+- **Status:** New idea
+- **Priority:** Could
+- **Screen:** `STU-CAM-01-A`, `STU-CAM-01-B`
+- **Friction:** `F-STU-CAM-04`, `F-STU-CAM-01`
 
 **Story**
 As a Student,
-I want <what the user wants to do>,
-so that <the real benefit>.
+I want to answer a few fun "this or that" questions and see who on a trip answered like me,
+so that I join trips with people who enjoy the same things.
 
 **Acceptance criteria**
-1. Given <situation>, when <action>, then <result>.
-2. Given <situation>, when <action>, then <result>.
+1. Given I am setting up my profile, when I reach the questions, then I see one question at a time with two options, for example "Beach or mountain?" and "Skiing or a book by the fireplace?".
+2. Given I tap an option, when the next question opens, then I see how many of the 5 questions are left and I can skip.
+3. Given I answered the questions, when I open a trip, then I see how many people in the group I match with and the answers we share.
+4. Given I skipped the questions, when I open a trip, then I see "Answer 5 quick questions to see your match" and a button to start.
 
 **Notes and questions**
-- <What is not clear yet, or "None">
+- Which questions do we ask, and who writes them?
 
 ### Organizer
 
-#### ORG-<ABC>-01 · <Title>
+#### ORG-CAM-01 · Get everyone's OK on the plan
 
-<Same fields as the Student story above.>
+- **User:** Organizer
+- **Status:** New idea
+- **Priority:** Must
+- **Screen:** `ORG-CAM-01-A`, `ORG-CAM-01-B`
+- **Friction:** `F-ORG-CAM-03`, `F-ORG-CAM-02`
+
+**Story**
+As an Organizer,
+I want everyone in the group to confirm the dates, length, budget and type of stay before I book,
+so that we decide together and the whole group owns the plan.
+
+**Acceptance criteria**
+1. Given I created a trip, when I send the plan to the group, then each person sees the dates, the number of days, the budget per person and the type of stay, with "OK" and "Suggest a change" buttons.
+2. Given a person taps "Suggest a change", when I open the plan, then I see their comment next to the part they want to change.
+3. Given everyone tapped "OK", when I open the plan, then I see "Everyone agreed" and a button to close the plan.
+4. Given someone has not answered, when I open the plan, then I see who is missing and a button to send them a reminder.
+
+**Notes and questions**
+- Is there a deadline to answer? What happens if one person never answers?
+
+#### ORG-CAM-02 · Know what each person needs
+
+- **User:** Organizer
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `ORG-CAM-02`
+- **Friction:** `F-ORG-CAM-03`
+
+**Story**
+As an Organizer,
+I want to see the food needs and allergies of everyone in my trip, and who arrives late or leaves early,
+so that I plan meals and days that work for everyone.
+
+**Acceptance criteria**
+1. Given a person has food needs or allergies in their profile, when they join my trip, then I see them in the trip summary, for example "1 vegetarian · 1 nut allergy".
+2. Given a person joins my trip, when they confirm, then they add their arrival and departure dates.
+3. Given nobody has food needs or allergies, when I open the summary, then I see "No food needs".
+
+**Notes and questions**
+- Allergies are health data. Does each person choose who can see them?
+
+#### ORG-CAM-03 · See what to book and when
+
+- **User:** Organizer
+- **Status:** New idea
+- **Priority:** Could
+- **Screen:** `ORG-CAM-03`
+- **Friction:** `F-ORG-CAM-05`
+
+**Story**
+As an Organizer,
+I want to see which places need a booking and which days places are closed or free,
+so that I plan the days without surprises.
+
+**Acceptance criteria**
+1. Given I add a place to the trip, when it needs a booking, then I see "Book ahead" with a link.
+2. Given a place is closed on one of our days, when I look at the trip days, then I see a warning on that day.
+3. Given a museum is free on one of our days, when I look at the trip days, then I see "Free today" on that day.
+
+**Notes and questions**
+- Where does this information come from: Partners, locals or the Organizer?
 
 ### Partner
 
