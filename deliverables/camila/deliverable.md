@@ -101,6 +101,49 @@ so that I join trips with people who enjoy the same things.
 **Notes and questions**
 - Which questions do we ask, and who writes them?
 
+#### STU-CAM-02 · Get local tips for young people before the trip
+
+- **User:** Student
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `STU-CAM-02`
+- **Friction:** `F-STU-CAM-02`
+
+**Story**
+As a Student,
+I want to see what young locals do in the city I am going to, from public local sources,
+so that I find the places they really go and avoid the tourist spots.
+
+**Acceptance criteria**
+1. Given I joined a trip to Amsterdam, when I open the trip, then I see a "Where locals go" section with parties, bars and places for our dates.
+2. Given I open a tip, when I read it, then I see where it comes from, for example a local student page or an events listing, with a link.
+3. Given a tip is an event, when it is not on our dates, then it does not show.
+4. Given there are no tips for this city yet, when I open the section, then I see "No local tips yet".
+
+**Notes and questions**
+- Who collects and checks these tips? It should be as automatic as possible, for example an AI that reads local pages.
+
+#### STU-CAM-03 · See recommendations from friends with my taste
+
+- **User:** Student
+- **Status:** Defined
+- **Priority:** Should
+- **Screen:** `STU-CAM-03`
+- **Friction:** `F-STU-CAM-03`
+
+**Story**
+As a Student,
+I want to see how much I have in common with each friend who recommends a plan,
+so that I trust the recommendations from friends who like the same things as me.
+
+**Acceptance criteria**
+1. Given friends from my Cerchia recommend a plan, when I open it, then I see their recommendations, with the friends who share most of my interests first.
+2. Given I open a recommendation, when I read it, then I see the interests I share with that friend, for example "You both like hiking and museums".
+3. Given no friend recommends this plan, when I open it, then I see "No recommendations from your Cerchia yet".
+
+**Notes and questions**
+- Some friends are great friends but not good travel partners. Should the Student be able to hide or lower some friends' recommendations, without the friend knowing?
+
 ### Organizer
 
 #### ORG-CAM-01 · Get everyone's OK on the plan
@@ -244,8 +287,14 @@ so that I keep the right space and I do not lose a night.
 
 ## 5. Open questions
 
-- <Question> (who should answer: <Max / team / partner / unknown>)
+- Who collects and checks the local tips in STU-CAM-02: the team, an AI or Partners? It should be as automatic as possible. (team)
+- Allergies are health data. Does each person choose who can see them? (team)
+- Should a group pay a deposit or a minimum spend to a Partner before the night? (team, partners)
+- What happens to the plan in ORG-CAM-01 if one person never answers? (team)
+- Which "this or that" questions do we ask in STU-CAM-01? (team)
 
 ## 6. Dependencies
 
-- <What your work needs from other people, partners or team decisions>
+- Partner talks, to check the Partner frictions, which are mostly assumptions (week 3 of the 12-week plan).
+- A team decision on ratings: who can rate whom (PAR-CAM-01, PAR-CAM-03).
+- Public local sources for each city we travel to (STU-CAM-02).
