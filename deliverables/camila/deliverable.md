@@ -70,6 +70,7 @@ How to use this template:
 | `F-PAR-CAM-01` | Before | I worry a student group will be loud and make a mess. | Anxiety | Assumption |
 | `F-PAR-CAM-02` | During | I worry a big loud group will scare away my other customers. | Anxiety | Assumption |
 | `F-PAR-CAM-03` | After | I worry the group will not pay, or will split the bill and leave some of it unpaid. | Anxiety | Assumption |
+| `F-PAR-CAM-04` | Before | A group books or buys tickets and then does not come, because they are tired or a better plan comes up. | Push | Observed |
 
 - **Point of view:** A Partner needs to trust that a student group is real, respectful and will pay, because one bad group can cost them money and regular customers.
 - **How might we:** How might we show a Partner that a group is reliable before it arrives?
@@ -168,9 +169,67 @@ so that I plan the days without surprises.
 
 ### Partner
 
-#### PAR-<ABC>-01 · <Title>
+#### PAR-CAM-01 · Know the group is verified
 
-<Same fields as the Student story above.>
+- **User:** Partner
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `PAR-CAM-01`
+- **Friction:** `F-PAR-CAM-01`, `F-PAR-CAM-03`
+
+**Story**
+As a Partner,
+I want to see that a group is made of verified students and what other Partners said about them,
+so that I can accept them without fear.
+
+**Acceptance criteria**
+1. Given a group asks to book, when I open the request, then I see how many people come and that all of them have a verified university email.
+2. Given other Partners hosted this Organizer before, when I open the request, then I see their ratings.
+3. Given it is the Organizer's first trip, when I open the request, then I see "First trip, no ratings yet".
+
+**Notes and questions**
+- What can Partners rate, and can the Organizer answer a bad rating?
+
+#### PAR-CAM-02 · Get recommended by students who came before
+
+- **User:** Partner
+- **Status:** New idea
+- **Priority:** Could
+- **Screen:** `PAR-CAM-02-A`, `PAR-CAM-02-B`
+- **Friction:** `F-PAR-CAM-02`
+
+**Story**
+As a Partner,
+I want students who came before to recommend my place,
+so that new groups trust me and choose me.
+
+**Acceptance criteria**
+1. Given a group finished a trip, when they rate my place, then their recommendation shows on my business profile.
+2. Given a Student looks for a place in Amsterdam, when a friend from their Cerchia recommended mine, then they see that recommendation first.
+
+**Notes and questions**
+- None
+
+#### PAR-CAM-03 · Make sure the group shows up
+
+- **User:** Partner
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `PAR-CAM-03`
+- **Friction:** `F-PAR-CAM-04`, `F-PAR-CAM-02`
+
+**Story**
+As a Partner,
+I want the group to confirm how many people come, with a deadline to cancel,
+so that I keep the right space and I do not lose a night.
+
+**Acceptance criteria**
+1. Given a group books, when I accept, then I see the number of people and the last day to cancel.
+2. Given the cancel deadline passed, when people drop out, then I see the new number and the Organizer gets a notice.
+3. Given the group did not show up, when I mark it, then it shows in the Organizer's ratings.
+
+**Notes and questions**
+- Should the group pay a deposit or a minimum spend before the night?
 
 ## 4. Mockups
 
