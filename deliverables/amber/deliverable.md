@@ -322,8 +322,7 @@ sorry guys im new to figma and designing and didn't get to this aside learning t
 
 - Who handles the financials: Ci sto, the Organizer or the Partner? (who should answer: team)
 - What do we think of trust score etc (who should answer: team)
-- More ideas for later, not written as stories yet:
-  -
+
 ## 6. Dependencies
 
 Figma crash course
