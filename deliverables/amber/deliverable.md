@@ -57,7 +57,7 @@ Coming next.
 - **Point of view:** An Organizer who plans a trip for friends with different budgets and energy levels needs a way to bring everyone's budgets and wishes together in one place, because otherwise differences come up late, she hides her own limits, and she wears herself out trying to please everyone.
 - **How might we:**
   - How might we help an Organizer see everyone's budget and wishes early, before plans are made?
-  - How might we help an Organizer share her own limits without dimming the group's enthusiasm?
+  - How might we help an Organizer manage different budgets, avoiding excluding people but also attending to those with bigger pockets?
   - How might we help an Organizer merge everyone's wishes into one plan the whole group is happy with?
 
 ### Partner
