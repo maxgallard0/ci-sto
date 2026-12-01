@@ -17,7 +17,12 @@ How to use this template:
 
 ## 1. Role or flow
 
-Coming next.
+
+- **Student:** From "I'm inspired" to "I'm in"- commitment plan with time-bound incentives. To find inspiration, link it with current main gen-z inpo hub social media and create your own trip libery in your profile, and a personal saving plan.
+- **Organizer:** Plan for people with different budgets and wishes. Ability to label the trip by what it spends and saves on so a trip can cater to different budgets, let the group vote on activities.
+- **Partner:** Trust student groups and get trusted back. Includes strikes for misbehaving, disobeying house rules, and a Ci sto Partner Convent that brings in Partners who look for new business in low season (personable, lowers the barrier of getting involved with a new, and a high-potential growing organization like Ci-Sto)
+- **New ideas:** One-click travel library with personalized trip recommendations, creator trip collections with (affiliate) links, travel libraries on profiles that are viewed by members, a customizable trip page design that is adapted to the people who join, time-bound "Ci sto now" incentives, and a personal saving plan, budget labels based on interest, activity polls, two-way trust score with strikes for safety and trust for partner, Ci sto Partner Convent.
+
 
 ## 2. Problem definition
 
@@ -302,6 +307,7 @@ so that the group knows the rules and takes care of the place even when nobody s
 
 
 ## 4. Mockups
+sorry guys im new to figma and designing and didn't get to this aside learning this new methodology! will learn it tho
 
 | Frame | Story | Image or link | Notes |
 |---|---|---|---|
