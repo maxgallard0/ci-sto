@@ -85,27 +85,29 @@ Coming next.
  
 ### Student
  
-#### STU-AMB-01 · Save travel inspiration into my trip library
+#### STU-AMB-01 · Save travel inspiration to my Ci sto library in one click
  
 - **User:** Student
 - **Status:** New idea
 - **Priority:** Should
-- **Screen:** `STU-AMB-01-A`, `STU-AMB-01-B`
+- **Screen:** `STU-AMB-01-A`, `STU-AMB-01-B`, `STU-AMB-01-C`
 - **Friction:** `F-STU-AMB-03`
 **Story**
 As a Student,
-I want to save links to posts and videos from social media into my own trip library,
-so that my inspiration turns into recommendations and real trips I can join.
+I want to save Reels, TikToks and YouTube Shorts to my Ci sto travel library in one click, and browse the libraries of creators and other Students,
+so that my inspiration turns into recommendations I trust and real trips I can join.
  
 **Acceptance criteria**
-1. Given I copied a link to an Instagram or TikTok post, when I paste it into "Add to my library", then I see the post as a card in my library, with the place it is about.
-2. Given my library has saved places in Amsterdam, when I open the Amsterdam folder, then I see Ci sto plans in Amsterdam that match my saved places.
-3. Given a friend in my Cerchia or a local recommends a place I saved, when I open that card, then I see their name and their recommendation.
-4. Given the link does not work or the app cannot find a place in it, when I paste it, then I see "We couldn't read this link" and I can add the place by hand.
+1. Given I am watching a Reel, TikTok or YouTube Short, when I tap "Share" and then "Ci sto", then the video is saved as a card in my travel library, with the place it is about.
+2. Given my library has saved places in Amsterdam, when I open my Amsterdam folder, then I see Ci sto plans in Amsterdam that match my saved places.
+3. Given a creator has a Ci sto trip collection, when I open their profile, then I see their saved places and trips, and each paid link is marked "Creator link".
+4. Given another Student has a public travel library, when I open their profile, then I see their travel interests and saved places.
+5. Given the app cannot find a place in a video, when I save it, then I see "We couldn't find the place" and I can add it by hand.
 **Notes and questions**
-- Inspired by apps that turn saved social media posts into a personal map or guide.
-- Which platforms do we support first: Instagram, TikTok, YouTube?
-#### STU-AMB-02 · Feel the vibe of a trip before I join
+- Creator collections work like LTK, but for trips: creators share their own Ci sto trips and places, with affiliate links.
+- Is a travel library public or private by default?
+- How do creators earn from their links, and who pays them: Ci sto or the Partner?
+#### STU-AMB-02 · Feel a trip's vibe grow with every person who joins
  
 - **User:** Student
 - **Status:** New idea
@@ -114,40 +116,61 @@ so that my inspiration turns into recommendations and real trips I can join.
 - **Friction:** `F-STU-AMB-02`
 **Story**
 As a Student,
-I want each trip page to have its own look, with stickers, photos and videos chosen by the group,
-so that I can feel the vibe of the trip and its people before I say "Ci sto".
+I want each trip to have its own customisable page whose vibe changes as more people join,
+so that I can feel what the group is like before I say "Ci sto".
  
 **Acceptance criteria**
-1. Given the Organizer chose a theme and stickers for the trip, when I open the trip page, then I see the trip's own colours, stickers and cover video at the top.
-2. Given people already joined the trip, when I scroll the trip page, then I see their first names, profile photos and interests.
-3. Given I like the vibe, when I tap "Ci sto", then I see "Request sent".
-4. Given the Organizer did not customise the page yet, when I open it, then I see the standard Ci sto trip page with the dates, price and places.
+1. Given the Organizer customised the trip page, when I open it, then I see the trip's own colours, stickers and cover video at the top.
+2. Given people already joined, when I scroll the trip page, then I see their first names, profile photos and interests.
+3. Given a new person joins, when I open the trip page, then the trip's colours, stickers and mood tags change slightly to include their interests, and I see "Vibe updated by 1 new person".
+4. Given I like the vibe, when I tap "Ci sto", then I see "Request sent".
+5. Given nobody joined yet and the page is not customised, when I open it, then I see the standard Ci sto trip page with the dates, price and places.
 **Notes and questions**
-- The Organizer designs the page (theme, stickers, cover video). This needs its own Organizer story later.
+- Based on our earlier "human frequency" idea: like music in a club that changes with the mood of the people who come in, the trip page changes with the people who join.
 - Can people who joined add stickers and photos too, or only the Organizer?
-#### STU-AMB-03 · Peek into the trip community before I commit
+#### STU-AMB-03 · Get a reward for saying "Ci sto" now
  
 - **User:** Student
-- **Status:** Defined
-- **Priority:** Must
+- **Status:** New idea
+- **Priority:** Should
 - **Screen:** `STU-AMB-03-A`, `STU-AMB-03-B`
-- **Friction:** `F-STU-AMB-02`, `F-STU-AMB-05`
+- **Friction:** `F-STU-AMB-05`, `F-STU-AMB-01`
 **Story**
 As a Student,
-I want to read the Organizer's updates in the trip community before I join,
-so that I feel part of the group and get the push I need to commit.
+I want to see time-bound rewards for joining a trip now,
+so that I get the push I need to commit instead of waiting.
  
 **Acceptance criteria**
-1. Given I have not joined the trip yet, when I open the "Community" tab of the trip, then I see the Organizer's announcements, but not the group chat.
-2. Given the Organizer posts an update, like "Only 3 spots left", when I open the trip, then I see the update pinned at the top.
-3. Given my request is accepted, when I open the "Community" tab, then I can read and write in the group chat.
-4. Given the Organizer has not posted anything yet, when I open the "Community" tab, then I see "No updates yet" and the "Ci sto" button.
+1. Given a trip has a live reward, when I open the trip, then I see the reward, for example "Say Ci sto in the next 2 hours: free beer crawl", and a countdown.
+2. Given the countdown is still running, when I tap "Ci sto", then I see "Request sent" and the reward is saved in my profile.
+3. Given the reward changes, when I open the trip again, then I see the new reward, for example a Ci sto hoodie, 20% off my next trip or a travel buddy.
+4. Given the countdown ended, when I open the trip, then I see "This offer ended" and when the next reward starts, if there is one.
 **Notes and questions**
-- Group chat is Defined. Announcements and a preview for people who have not joined yet extend it.
-- Like a WhatsApp community: one announcements channel from the Organizer, plus the group chat.
+- Inspired by BeReal's time-limited prompts: a short window makes people act now.
+- Who pays for the rewards: Ci sto, the Organizer or a Partner?
+- If my request is declined, do I keep the reward?
+#### STU-AMB-04 · Get a personal plan to save for the trip
+ 
+- **User:** Student
+- **Status:** New idea
+- **Priority:** Could
+- **Screen:** `STU-AMB-04-A`, `STU-AMB-04-B`
+- **Friction:** `F-STU-AMB-04`
+**Story**
+As a Student,
+I want personal ideas on how to save for a trip I like,
+so that I know I can afford it and the trip feels worth it.
+ 
+**Acceptance criteria**
+1. Given I like a trip, when I tap "Save for this trip", then I see its price and how much I need to save each week until the trip.
+2. Given I add my habits and their monthly cost, for example a streaming subscription or lunch out, when I open my saving plan, then I see tips like "Pause Netflix for 2 months" with the amount each tip saves.
+3. Given I mark a tip as done, when I open my saving plan, then my progress bar goes up by that amount.
+4. Given I saved enough for the trip, when I open my saving plan, then I see "You're ready" and the "Ci sto" button.
+**Notes and questions**
+- The amounts come from what the Student enters. Ci sto does not see bank accounts.
 ### Organizer
  
-#### ORG-AMB-01 · Split my trip into interest tiers
+#### ORG-AMB-01 · Label my trip by what it spends and saves on
  
 - **User:** Organizer
 - **Status:** New idea
@@ -156,23 +179,22 @@ so that I feel part of the group and get the push I need to commit.
 - **Friction:** `F-ORG-AMB-01`
 **Story**
 As an Organizer,
-I want to split my trip into a shared base price and interest tiers, such as Foodie, Active, Culture and Night out,
-so that people with different budgets can join the same trip without me managing every budget by hand.
+I want to label my trip by what it spends and saves on, for example "Spend on food, save on sights",
+so that people with the same budget priorities find and join it, and I do not have to manage everyone's budget by hand.
  
 **Acceptance criteria**
-1. Given I am creating a trip, when I set the base price (travel and hostel), then I see it as "Ci sto base" on the trip preview.
-2. Given I add a tier, such as "Foodie: food tour and dinner, +45 €", when I save it, then the tier shows under the base price with its activities and its price.
-3. Given a Student joins, when they pick a tier or only the base, then I see each person's choice and the total per tier in my trip dashboard.
-4. Given I try to publish a tier without a price, when I tap "Publish", then I see "Add a price to this tier" and the trip is not published.
+1. Given I am creating a trip, when I pick a spending label or write my own, then I see the label on the trip card and on the trip page.
+2. Given I want to offer more than one style, when I split my trip into options, then each option shows its own label and price.
+3. Given a Student types "food" in the search bar, when they search, then they see trips with labels about spending on food.
+4. Given I added an option without a price, when I tap "Publish", then I see "Add a price to this option" and the trip is not published.
 **Notes and questions**
-- Six ways the budget split could look:
-  1. **Interest tiers:** Foodie, Active, Culture, Night out and Saver, each a bundle on top of the base.
-  2. **Base plus add-ons:** everyone pays the base, then picks single activities, like a museum pass, ice skating or a bar crawl.
-  3. **Budget slider:** each person sets their maximum when they join, and the app shows which add-ons fit.
-  4. **"Ci-out":** opt out of one activity without leaving the trip.
-  5. **Upfront price:** the full price and its breakdown are visible before anyone taps "Ci sto".
-  6. **Payday timing and early bird:** a lower price for people who join early, and payments due after the usual student payday.
-- Which of these do we test on the Amsterdam trip?
+- Ideas for how spending labels could look:
+  1. **Ready-made labels:** "Spend on food, save on sights", "Save on transport, sleep in luxury", "Spend on nights out, save on sleep", "Spend on culture, save on food".
+  2. **Own label:** the Organizer writes their own.
+  3. **Optional split:** the Organizer can split a trip into options with different labels, but does not have to.
+  4. **Search by spending:** Students search for what they want to spend on.
+  5. **Upfront price:** the full price is visible before anyone taps "Ci sto".
+  6. **Early bird:** a lower price for people who join early.
 #### ORG-AMB-02 · Let the group vote on activities
  
 - **User:** Organizer
@@ -181,7 +203,7 @@ so that people with different budgets can join the same trip without me managing
 - **Screen:** `ORG-AMB-02-A`, `ORG-AMB-02-B`
 - **Friction:** `F-ORG-AMB-03`
 **Story**
-As an Organizer,
+As an Organizer who feels insecure that not everyone will like my itinerary,
 I want people who joined to vote for their favourite activities,
 so that the plan comes from the group and I do not have to please everyone alone.
  
@@ -215,7 +237,7 @@ so that I know who is really coming before I book the hostel.
 - Can two people organise together, with different roles (co-organizer)?
 ### Partner
  
-#### PAR-AMB-01 · Check a group's trust score before I accept
+#### PAR-AMB-01 · See trust scores both ways before a booking
  
 - **User:** Partner
 - **Status:** New idea
@@ -224,23 +246,45 @@ so that I know who is really coming before I book the hostel.
 - **Friction:** `F-PAR-AMB-01`, `F-PAR-AMB-03`
 **Story**
 As a Partner,
-I want to see a group's trust score, based on how its members behaved on past trips,
-so that I can accept student groups with less risk of damage and no-shows.
+I want to see a group's trust score before I accept it, and earn my own score from how well I host groups,
+so that I lower the risk of damage and broken house rules, and students trust me too.
  
 **Acceptance criteria**
 1. Given a group asks to book, when I open the request, then I see the group's total trust score, the number of people and the Organizer's name.
-2. Given I want more detail, when I tap the score, then I see how many members have past trips and how many lost points for misbehaving.
-3. Given the group is new and has no past trips, when I open the request, then I see "New group, no score yet" and the deposit they paid.
-4. Given I accept the request, when I tap "Accept", then the group sees "Booking confirmed" and the Organizer becomes the person responsible for the group.
+2. Given a member lost points on a past trip, when I tap the group's score, then I see how many members have minus points.
+3. Given a member has 3 strikes, when the group asks to book, then I see that this member is suspended and is not part of the booking.
+4. Given the group is new and has no score yet, when I open the request, then I see "New group, no score yet" and the deposit they paid.
+5. Given a group rated my stay, when I open my Partner profile, then I see my new Partner score, which students also see.
 **Notes and questions**
-- Students see their own points. Do other Students see them too?
+- Ideas for the strike rules: a Student who loses points cannot join a new trip for one month, and after 3 strikes they are suspended for a while.
 - The group score works as a promise to the Partner that the group will behave.
-#### PAR-AMB-02 · Set house rules and rate the group after the stay
+- Students see their own points. Do other Students see them too?
+#### PAR-AMB-02 · Join the Ci sto Partner Convent
  
 - **User:** Partner
 - **Status:** New idea
 - **Priority:** Should
 - **Screen:** `PAR-AMB-02-A`, `PAR-AMB-02-B`
+- **Friction:** `F-PAR-AMB-02`
+**Story**
+As a Partner,
+I want to join the Ci sto Partner Convent and meet the Ci sto team and other Partners,
+so that I learn how the trust system and the booking platform work and get new business in low season.
+ 
+**Acceptance criteria**
+1. Given I have a Partner account, when I open "Partner Convent", then I see the next Convent event, its city and date, and a "Join" button.
+2. Given I joined the Convent, when I open it, then I see the other Partners in my city, the Convent board and a short guide to the trust system.
+3. Given I have free beds in low season, when I add those dates to my offer, then student groups see my offer for those dates.
+4. Given my Partner score is too low, when I open "Partner Convent", then I see the score I need to join.
+**Notes and questions**
+- Convents could happen in different cities.
+- Who sits on the Convent board, and what does a Partner get from it?
+#### PAR-AMB-03 · Set house rules and rate the group after the stay
+ 
+- **User:** Partner
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `PAR-AMB-03-A`, `PAR-AMB-03-B`
 - **Friction:** `F-PAR-AMB-04`
 **Story**
 As a Partner,
@@ -250,30 +294,12 @@ so that the group knows the rules and takes care of the place even when nobody s
 **Acceptance criteria**
 1. Given I wrote my house rules (curfew, alcohol, smoking, occupancy and safety), when a group books, then each member sees the rules and must tap "I accept" before the booking is confirmed.
 2. Given a member has not accepted the rules, when I open the booking, then I see their name under "Rules not accepted yet".
-3. Given the stay is over, when I rate the group, then I can mark broken rules, and the members lose points on their profile.
+3. Given the stay is over, when I rate the group and mark a broken rule, then the members who broke it lose points and get a strike on their profile.
 4. Given the group followed all rules, when I rate it, then the group's trust score goes up.
 **Notes and questions**
+- The points and strikes feed the trust scores in PAR-AMB-01.
 - Who checks that a Partner's rating is fair? Can a Student answer a rating?
-#### PAR-AMB-03 · Join the Ci sto Partner Convent
- 
-- **User:** Partner
-- **Status:** New idea
-- **Priority:** Could
-- **Screen:** `PAR-AMB-03-A`
-- **Friction:** `F-PAR-AMB-02`, `F-PAR-AMB-05`
-**Story**
-As a Partner,
-I want to join a network of trusted Ci sto Partners in my city and in other cities,
-so that I meet other businesses, get new student groups and grow my business in quiet weeks.
- 
-**Acceptance criteria**
-1. Given my Partner score from student groups is high enough, when I open my Partner profile, then I see "You're invited to the Ci sto Partner Convent".
-2. Given I joined the Convent, when I open it, then I see the other Partners in my city, the next Convent event and its board.
-3. Given my Partner score is too low, when I open my profile, then I see what score I need to join.
-4. Given a student group rates my stay, when I open my profile, then I see my new Partner score.
-**Notes and questions**
-- Partners are scored too: groups rate how well the Partner handled them.
-- Who sits on the Convent board, and what does a Partner get from it?
+
 
 ## 4. Mockups
 
