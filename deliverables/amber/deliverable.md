@@ -82,7 +82,6 @@ Coming next.
 
 
 ## 3. User stories
-## 3. User stories
  
 ### Student
  
