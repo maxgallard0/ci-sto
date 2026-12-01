@@ -326,7 +326,7 @@ Not drawn: `STU-RIC-04` criterion 3 (the message does not show when everybody is
 New in the frames, not in the design system: the Organizer and Partner frames use a vote bar (lime on surface-2) and a stat card (white card with a big number). The form error uses a Notice and a 2px ink border, because the design system has no error colour.
 
 - **Figma file:** https://www.figma.com/design/38LjMSzpkyv76I3WK9DIMk (early Student drafts and components; the PNG files in this folder are the final frames)
-- **Other files (videos, renders, PDFs):** Presentation for 3 December: https://claude.ai/artifact/3givHWPGx1URP3V9ZjC9G2
+- **Other files (videos, renders, PDFs):** Presentation for 3 December (PDF): https://drive.google.com/file/d/1Np2w4j9vavN4433Ou_kQFffoRlG5EYkx/view?usp=sharing
 
 ## 5. Open questions
 
