@@ -43,7 +43,7 @@ Coming next.
 
 ### Organizer
 
-- **Context:** Milan, during a master's degree. A student plans a short trip, like Amsterdam, for a few friends or classmates. Planning happens in a shared doc and in group chats.
+- **Context:** Student, it's after summer break. A student plans a short annual trip, with her long distance friends to Scotland and Ireland. Planning happens in a shared doc and with phone calls.
 - **Profile:** A student who has co-organised trips with a friend in a shared doc. She plans for people with different budgets and different energy levels. She wants everyone to enjoy the trip without burning herself out.
 - **Job:** When I feel inspired to travel and see a new place, I want to take matters into my own hands and plan the trip, so I can make it happen with people I like instead of waiting for someone else.
 
@@ -62,9 +62,9 @@ Coming next.
 
 ### Partner
 
-- **Context:** A hostel in Amsterdam, for trips like the team's Amsterdam trip (5–8 December). Students and young travellers book beds and group rooms.
-- **Profile:** A small, independent hostel in Amsterdam, used to young travellers and groups. Most bookings come through big booking platforms. It wants to fill beds in quiet periods, but big group bookings feel risky: they change, shrink or do not show up, and they bring more risk of damage and broken rules.
-- **Job:** When a student group wants to book beds with us, I want to know the group is real and committed, so I can fill my beds without the risk of last-minute changes and no-shows.
+- **Context:** A hostel in Amsterdam, for trips like the team's Amsterdam trip (5–8 December). Students and young travellers book beds for affordable prices in group and single rooms.
+- **Profile:** A medium to large sized hostel in Amsterdam, used to young travellers and groups. It wants to accept big bookings, due to the financial benefit. But it struggles with the house rules being broken by this segment of the market, which often disturbs other guests and their reputation.
+- **Job:** When a student group wants to book beds with us, I want to know the group is respectful and trustworthy.
 
 | ID | Moment | Friction | Force | Evidence |
 |---|---|---|---|---|
