@@ -12,7 +12,7 @@ How to use this template:
 |---|---|
 | **Author** | Amber |
 | **Role** | Student, Organizer, Partner |
-| **Date** | 2026-12-02 |
+| **Date** | 2026-12-01 |
 | **Type** | User stories and mockups |
 
 ## 1. Role or flow
