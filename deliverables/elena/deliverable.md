@@ -12,6 +12,7 @@
 - **Student:** find plans, plan page, profile, Cerchia. Main idea: help a Student live a city like a local and find people with the same interests, not only tourist plans and classmates.
 - **Organizer:** create and manage a plan, chat. Main idea: one place where Organizers agree on the program and keep all trip information for the group.
 - **Partner:** offers and group bookings. Main idea: student groups fill quiet weekdays, and the Partner knows the numbers before the day.
+- **Brand:** a proposal for a younger, more colourful brand, on its own Figma page. Not part of the design system.
 - **New ideas:** plans in a language I want to practise (`STU-ELE-04`), group votes on the program (`ORG-ELE-01`), shared list of saved places (`ORG-ELE-03`), group bookings for Partners (`PAR-ELE-02`).
 
 ## 2. Problem definition
@@ -78,7 +79,7 @@
 - **User:** Student
 - **Status:** Defined
 - **Priority:** Should
-- **Screen:** `STU-ELE-01-A`, `STU-ELE-01-B`
+- **Screen:** `STU-ELE-01-A`, `STU-ELE-01-B`, `STU-ELE-01-C`
 - **Friction:** `F-STU-ELE-01`
 
 **Story**
@@ -99,7 +100,7 @@ so that I can live the city like a local and not only see tourist spots.
 - **User:** Student
 - **Status:** Defined
 - **Priority:** Must
-- **Screen:** `STU-ELE-02-A`, `STU-ELE-02-B`
+- **Screen:** `STU-ELE-02-A`, `STU-ELE-02-B`, `STU-ELE-02-C`
 - **Friction:** `F-STU-ELE-02`
 
 **Story**
@@ -120,7 +121,7 @@ so that I join only trips with activities I like.
 - **User:** Student
 - **Status:** Defined
 - **Priority:** Should
-- **Screen:** `STU-ELE-03-A`, `STU-ELE-03-B`
+- **Screen:** `STU-ELE-03-A`, `STU-ELE-03-B`, `STU-ELE-03-C`
 - **Friction:** `F-STU-ELE-04`
 
 **Story**
@@ -141,7 +142,7 @@ so that I can meet people I have something in common with, outside my class.
 - **User:** Student
 - **Status:** New idea
 - **Priority:** Could
-- **Screen:** `STU-ELE-04-A`, `STU-ELE-04-B`
+- **Screen:** `STU-ELE-04-A`, `STU-ELE-04-B`, `STU-ELE-04-C`
 - **Friction:** `F-STU-ELE-03`
 
 **Story**
@@ -186,7 +187,7 @@ so that we agree on the program quickly and everyone feels heard.
 - **User:** Organizer
 - **Status:** Defined
 - **Priority:** Must
-- **Screen:** `ORG-ELE-02-A`, `ORG-ELE-02-B`
+- **Screen:** `ORG-ELE-02-A`, `ORG-ELE-02-B`, `ORG-ELE-02-C`
 - **Friction:** `F-ORG-ELE-02`
 
 **Story**
@@ -251,7 +252,7 @@ so that I do not need to create another WhatsApp group.
 - **User:** Partner
 - **Status:** Defined
 - **Priority:** Should
-- **Screen:** `PAR-ELE-01-A`, `PAR-ELE-01-B`
+- **Screen:** `PAR-ELE-01-A`, `PAR-ELE-01-B`, `PAR-ELE-01-C`
 - **Friction:** `F-PAR-ELE-03`
 
 **Story**
@@ -294,7 +295,7 @@ so that I can plan staff, food and rooms and know what I will earn.
 - **User:** Partner
 - **Status:** Defined
 - **Priority:** Could
-- **Screen:** `PAR-ELE-03-A`
+- **Screen:** `PAR-ELE-03-A`, `PAR-ELE-03-B`
 - **Friction:** `F-PAR-ELE-02`
 
 **Story**
@@ -312,7 +313,41 @@ so that big international groups choose my place.
 
 ## 4. Mockups
 
-None yet.
+Final frames, 390 × 844 px, with the colours, type and components of `docs/design-system.md`. All names, places and numbers in the frames are invented examples.
+
+| Frame | Story | Image or link | Notes |
+|---|---|---|---|
+| `STU-ELE-01-A` | STU-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-3) | AC1 |
+| `STU-ELE-01-B` | STU-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-62) | AC2 |
+| `STU-ELE-01-C` | STU-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-100) | AC3, empty state |
+| `STU-ELE-02-A` | STU-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-149) | AC1 |
+| `STU-ELE-02-B` | STU-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-196) | AC2, request sent |
+| `STU-ELE-02-C` | STU-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-243) | AC3, no program yet |
+| `STU-ELE-03-A` | STU-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-284) | AC1 |
+| `STU-ELE-03-B` | STU-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-331) | AC2 |
+| `STU-ELE-03-C` | STU-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-375) | AC3, no interests yet |
+| `STU-ELE-04-A` | STU-ELE-04 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-423) | AC1 |
+| `STU-ELE-04-B` | STU-ELE-04 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-470) | AC2 |
+| `STU-ELE-04-C` | STU-ELE-04 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=3-512) | AC3, empty state |
+| `ORG-ELE-01-A` | ORG-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-162) | AC1, AC2, AC3 |
+| `ORG-ELE-01-B` | ORG-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-203) | AC4, no votes yet |
+| `ORG-ELE-02-A` | ORG-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-238) | AC1 |
+| `ORG-ELE-02-B` | ORG-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-291) | AC3, missing day |
+| `ORG-ELE-02-C` | ORG-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-330) | AC2, what people who joined see |
+| `ORG-ELE-03-A` | ORG-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-373) | AC1, AC2 |
+| `ORG-ELE-03-B` | ORG-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-419) | AC3, empty state |
+| `ORG-ELE-04-A` | ORG-ELE-04 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-453) | AC2; AC1 and AC3 are about who is in the chat |
+| `PAR-ELE-01-A` | PAR-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-486) | AC3, missing days |
+| `PAR-ELE-01-B` | PAR-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-533) | AC1, preview |
+| `PAR-ELE-01-C` | PAR-ELE-01 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-561) | AC2, active offers |
+| `PAR-ELE-02-A` | PAR-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-595) | AC1, AC2, AC3 |
+| `PAR-ELE-02-B` | PAR-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-653) | AC4, empty state |
+| `PAR-ELE-03-A` | PAR-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-677) | AC1, AC2 |
+| `PAR-ELE-03-B` | PAR-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-721) | AC3, no photo yet |
+
+- **Figma file:** https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU (page "Mockups"; page "Read me + components" has the colour variables and shared components)
+- **Other files (videos, renders, PDFs):** None
+- **Brand proposal (not approved):** page "Brand proposal" in the same Figma file: a new palette (cobalt, cherry, soft pink, sand), the logo with one stroke weight, a set of stickers, the "Ci sto" animation where the C closes into OK, and type. It does not change the design system. Max and the team decide.
 
 ## 5. Open questions
 
@@ -322,9 +357,14 @@ None yet.
 - Can we import an existing Google Maps list? (who should answer: Max)
 - What discount and minimum group size work for restaurants and hostels? (who should answer: partner)
 - Until when can a group change its booking? (who should answer: partner)
+- Which tabs does the app have? My frames propose Plans, Cerchia, Chats and Profile for Students, and Offers, Bookings and Profile for Partners. (who should answer: team)
+- The design system has no error colour. My frames show errors in a blue-tint notice. Do we need an error colour? (who should answer: Max)
+- Do we want the brand proposal on the "Brand proposal" page: new palette, logo with one stroke weight, stickers and the OK animation? (who should answer: Max and team)
+- Can we use the font "Obo Star"? It is not in Figma, and nobody has checked its licence. (who should answer: Max)
 
 ## 6. Dependencies
 
 - Partner interviews (week 3 of the 12-week plan) to check `F-PAR-ELE-02` and the offer details.
 - Student survey (week 8) to check `F-STU-ELE-03`.
 - A team decision on which stories go into the prototype (week 2).
+- A decision from Max on the brand proposal before any mockup uses it.
