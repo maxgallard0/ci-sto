@@ -347,7 +347,7 @@ Final frames, 390 × 844 px, with the colours, type and components of `docs/desi
 
 - **Figma file:** https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU (page "Mockups"; page "Read me + components" has the colour variables and shared components)
 - **Other files (videos, renders, PDFs):** None
-- **Brand proposal (not approved):** page "Brand proposal" in the same Figma file: a new palette (cobalt, cherry, soft pink, sand), the logo with one stroke weight, a set of stickers, the "Ci sto" animation where the C closes into OK, and type. It does not change the design system. Max and the team decide.
+- **Brand proposal (not approved):** page "Brand proposal" in the same Figma file: a new palette (cobalt, cherry, soft pink, sand), the logo with one stroke weight, a set of stickers, the "Ci sto" animation where the C closes into OK (the hand turns a little and the fingers bend, they do not make a perfect circle), type, and the Student screens redrawn in the new brand. It does not change the design system. Max and the team decide.
 
 ## 5. Open questions
 
