@@ -13,7 +13,7 @@
 - **Organizer:** create and manage a plan, chat. Main idea: one place where Organizers agree on the program and keep all trip information for the group.
 - **Partner:** offers and group bookings. Main idea: student groups fill quiet weekdays, and the Partner knows the numbers before the day.
 - **Brand:** a proposal for a younger, more colourful brand, on its own Figma page. Not part of the design system.
-- **New ideas:** plans in a language I want to practise (`STU-ELE-04`), group votes on the program (`ORG-ELE-01`), shared list of saved places (`ORG-ELE-03`), group bookings for Partners (`PAR-ELE-02`).
+- **New ideas:** plans in a language I want to practise (`STU-ELE-04`), group votes on the program (`ORG-ELE-01`), shared list of saved places (`ORG-ELE-03`), group bookings for Partners (`PAR-ELE-02`), a shared photo album for each trip (`STU-ELE-05`), routes inside a trip based on interests (`STU-ELE-06`), splitting the costs of a trip (`ORG-ELE-05`).
 
 ## 2. Problem definition
 
@@ -26,14 +26,16 @@
 | ID | Moment | Friction | Force | Evidence |
 |---|---|---|---|---|
 | `F-STU-ELE-01` | During | In Prague we wanted to do what locals do, not the usual guidebook things, but it was hard to find. We look on TikTok, and the internet is even less up to date. | Pull | Observed |
-| `F-STU-ELE-02` | During | We joined a group trip with a set program, but it was too touristy, so once there we left it and did our own thing. | Push | Observed |
+| `F-STU-ELE-02` | During | We joined a group trip with a set program, but it was too touristy. Once there, each of us wanted different things (shopping, museums, Christmas markets, brutalist buildings), and we did not know how to plan our own route. | Push | Observed |
 | `F-STU-ELE-03` | Before | I moved to Milan to meet international people I can learn from. Outside an international master's, I would not know where to find them. | Pull | Assumption |
 | `F-STU-ELE-04` | Before | A friend who moved to Milan finds no one with her interests in her class, so she often goes back to her home town instead of building a group here. | Habit | Observed (a friend) |
+| `F-STU-ELE-05` | After | In Prague we took about 1,200 photos and put them on iCloud Drive. A friend with Android could not open them, and I could not download them on my iPhone. On WhatsApp the photos lose quality. | Push | Observed |
 
 - **Point of view:** A Student who is new in a city needs to find local plans and people with the same interests, because the sources they use today show tourist things and their class does not always give them a group.
 - **How might we:**
   - How might we help a Student find what locals do in a new city?
   - How might we help a Student find people with the same interests outside their class?
+  - How might we help everyone on a trip keep all the photos, in full quality, on any phone?
 
 ### Organizer
 
@@ -46,11 +48,13 @@
 | `F-ORG-ELE-01` | Before | We were several Organizers with different opinions, and it was hard to agree. We had no good place to collect everyone's ideas. | Push | Observed |
 | `F-ORG-ELE-02` | Before | We shared the itinerary as a PDF: a fixed file that the group cannot change or react to. | Habit | Observed |
 | `F-ORG-ELE-03` | During | The trip information was spread over a PDF, a shared Google Maps list and yet another WhatsApp group. | Push | Observed |
+| `F-ORG-ELE-04` | After | After the Prague trip, splitting the costs was a mess, and in the end we did not split them fairly. | Push | Observed |
 
 - **Point of view:** An Organizer needs one shared place to agree on the plan and share it, because today ideas and information are split across files and chats.
 - **How might we:**
   - How might we help several Organizers agree on a program?
   - How might we keep all the trip information together for the group?
+  - How might we help a group split the costs of a trip fairly, without long chats?
 
 ### Partner
 
@@ -158,6 +162,52 @@ so that I meet international people and learn something from them.
 **Notes and questions**
 - Who sets the language of a plan: the Organizer, or the profiles of the people who joined?
 
+#### STU-ELE-05 · Share the trip photos in one album
+
+- **User:** Student
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `STU-ELE-05-A`, `STU-ELE-05-B`, `STU-ELE-05-C`
+- **Friction:** `F-STU-ELE-05`
+
+**Story**
+As a Student,
+I want to upload and download all the photos of a trip in one album inside the plan,
+so that everyone who joined gets them in full quality, on any phone.
+
+**Acceptance criteria**
+1. Given I joined a trip, when I open the trip album, then I see all the photos that people uploaded, newest first.
+2. Given I choose photos on my phone, when I tap "Upload photos", then they show in the album for everyone who joined.
+3. Given I open a photo, when I tap "Download", then it saves to my phone in full quality, on iPhone and on Android.
+4. Given nobody uploaded photos yet, when I open the album, then I see "No photos yet" and a button to upload.
+
+**Notes and questions**
+- How much space does each trip get, and for how long?
+- Who can delete a photo: only the person who uploaded it, or the Organizer too?
+- Photos of people: how do we ask for their agreement before we share them?
+
+#### STU-ELE-06 · Follow a route made for my interests
+
+- **User:** Student
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `STU-ELE-06-A`, `STU-ELE-06-B`, `STU-ELE-06-C`
+- **Friction:** `F-STU-ELE-02`
+
+**Story**
+As a Student,
+I want to choose a theme inside a trip, like brutalist buildings, and get a walking route that passes by those places,
+so that I see what I care about, even when the group splits up.
+
+**Acceptance criteria**
+1. Given I joined a trip, when I choose the theme "Brutalist buildings", then I see a route on the map with the stops in order.
+2. Given other people chose the same theme, when I look at the theme, then I see who else chose it, so we can go together.
+3. Given I follow the route, when I finish a stop, then I see the next stop and the time on foot.
+4. Given there is no route for a theme yet, when I choose it, then I see "No route for this theme yet" and I can suggest a place.
+
+**Notes and questions**
+- Where do the stops come from: locals, the Organizer, Partners, or all of them?
+
 ### Organizer
 
 #### ORG-ELE-01 · Let the group vote on the program
@@ -244,6 +294,29 @@ so that I do not need to create another WhatsApp group.
 
 **Notes and questions**
 - None
+
+#### ORG-ELE-05 · Split the costs of a trip
+
+- **User:** Organizer
+- **Status:** New idea
+- **Priority:** Should
+- **Screen:** `ORG-ELE-05-A`, `ORG-ELE-05-B`, `ORG-ELE-05-C`
+- **Friction:** `F-ORG-ELE-04`
+
+**Story**
+As an Organizer,
+I want to add the shared costs of a trip and split them between the people who joined,
+so that I do not have to chase each person for money after the trip.
+
+**Acceptance criteria**
+1. Given I manage a trip, when I add a cost with an amount, a description and the people who share it, then the app splits it equally between them.
+2. Given costs are split, when a person who joined opens "Costs", then they see how much they owe and to whom.
+3. Given a person has paid, when they mark their share as paid, then I see it as paid.
+4. Given I add a cost without an amount, when I save, then the app asks me for the amount.
+
+**Notes and questions**
+- Does the money move inside Ci sto, or do people only keep track here?
+- Can every person who joined add a cost, or only the Organizer?
 
 ### Partner
 
@@ -344,10 +417,19 @@ Final frames, 390 × 844 px, with the colours, type and components of `docs/desi
 | `PAR-ELE-02-B` | PAR-ELE-02 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-653) | AC4, empty state |
 | `PAR-ELE-03-A` | PAR-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-677) | AC1, AC2 |
 | `PAR-ELE-03-B` | PAR-ELE-03 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU/?node-id=4-721) | AC3, no photo yet |
+| `STU-ELE-05-A` | STU-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC1, AC2 |
+| `STU-ELE-05-B` | STU-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC3, download |
+| `STU-ELE-05-C` | STU-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC4, empty state |
+| `STU-ELE-06-A` | STU-ELE-06 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC1, AC2, choose a theme |
+| `STU-ELE-06-B` | STU-ELE-06 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC1, AC3, route on the map |
+| `STU-ELE-06-C` | STU-ELE-06 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC4, empty state |
+| `ORG-ELE-05-A` | ORG-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC1, AC2 |
+| `ORG-ELE-05-B` | ORG-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC4, missing amount |
+| `ORG-ELE-05-C` | ORG-ELE-05 | [Figma](https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU) | AC3, paid |
 
 - **Figma file:** https://www.figma.com/design/1Yjh2jchuQwUoXkScfz2YU (page "Mockups"; page "Read me + components" has the colour variables and shared components)
 - **Other files (videos, renders, PDFs):** None
-- **Brand proposal (not approved):** page "Brand proposal" in the same Figma file: a new palette (cobalt, cherry, soft pink, sand), the logo with one stroke weight, a set of stickers, the "Ci sto" animation where the C closes into OK (the hand turns a little and the fingers bend, they do not make a perfect circle), type, and the Student screens redrawn in the new brand. It does not change the design system. Max and the team decide.
+- **Brand proposal (not approved):** page "Brand proposal" in the same Figma file: a new palette (cobalt, cherry, soft pink, sand), the logo with one stroke weight, a set of stickers, the "Ci sto" animation where the C closes into OK (the hand turns a little and the fingers bend, they do not make a perfect circle), type, and all the screens redrawn in the new brand. A second palette (palette B: Cloud Dancer, Tetsu-Kon Blue, Intergalactic Highway, Nordic Breeze, Duranta Yellow, Light Violet) is below, with the same screens, to compare the two. It does not change the design system. Max and the team decide.
 
 ## 5. Open questions
 
@@ -357,6 +439,10 @@ Final frames, 390 × 844 px, with the colours, type and components of `docs/desi
 - Can we import an existing Google Maps list? (who should answer: Max)
 - What discount and minimum group size work for restaurants and hostels? (who should answer: partner)
 - Until when can a group change its booking? (who should answer: partner)
+- Trip album: how much space, who can delete photos, and how do we get the agreement of the people in the photos? (who should answer: team)
+- Costs: does the money move inside Ci sto, or do people only keep track here? (who should answer: Max and team)
+- Routes by interest: where do the stops come from (locals, Organizer, Partners)? (who should answer: team)
+- Which palette for the brand proposal: palette A (cobalt, cherry, soft pink, sand) or palette B? (who should answer: Max and team)
 - Which tabs does the app have? My frames propose Plans, Cerchia, Chats and Profile for Students, and Offers, Bookings and Profile for Partners. (who should answer: team)
 - The design system has no error colour. My frames show errors in a blue-tint notice. Do we need an error colour? (who should answer: Max)
 - Do we want the brand proposal on the "Brand proposal" page: new palette, logo with one stroke weight, stickers and the OK animation? (who should answer: Max and team)
