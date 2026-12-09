@@ -1,17 +1,14 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CiStoButton } from '@/components/ci-sto-button';
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Button } from '@/components/button';
+import { Screen } from '@/components/screen';
+import { Type } from '@/constants/typography';
 
-/**
- * Placeholder start screen. Replace it with the first screens from the
- * synthesis (deliverables/synthesis/).
- */
-export default function StartScreen() {
+export default function WelcomeScreen() {
   return (
-    <SafeAreaView style={styles.screen}>
+    <Screen footer={<Button label="Get started" onPress={() => router.push('/sign-in')} />}>
       <View style={styles.hero}>
         <Image
           source={require('@/assets/images/logo.png')}
@@ -19,42 +16,14 @@ export default function StartScreen() {
           contentFit="contain"
           accessibilityLabel="Ci sto"
         />
-        <Text style={styles.title}>Find plans and people.</Text>
-        <Text style={styles.body}>
-          Trips and events, with recommendations from people you trust.
-        </Text>
+        <Text style={Type.title}>Find plans and people.</Text>
+        <Text style={Type.body}>Trips and events, with recommendations from people you trust.</Text>
       </View>
-      <CiStoButton />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Colors.cream,
-    paddingHorizontal: Spacing.screen,
-    paddingBottom: Spacing.screen,
-  },
-  hero: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 12,
-  },
-  logo: {
-    width: 160,
-    height: 127,
-    marginBottom: 12,
-  },
-  title: {
-    fontFamily: Fonts.display,
-    fontSize: 30,
-    letterSpacing: -0.5,
-    color: Colors.ink,
-  },
-  body: {
-    fontFamily: Fonts.body,
-    fontSize: 15,
-    color: Colors.muted,
-  },
+  hero: { flex: 1, justifyContent: 'center', gap: 12 },
+  logo: { width: 160, height: 127, marginBottom: 12 },
 });

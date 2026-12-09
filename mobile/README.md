@@ -27,8 +27,20 @@ Before you open a pull request, run `npm run typecheck` and `npm run lint`.
 | `src/components/` | Shared components, for example the "Ci sto" button. |
 | `src/constants/theme.ts` | Colour, font, radius and spacing tokens from the design system. |
 | `assets/images/` | Logo, app icon and splash image. |
+| `src/lib/` | Supabase client, session and the university email check. |
+| `supabase/migrations/` | Database changes in SQL: tables, Row Level Security and triggers. |
 | `app.json` | App name, bundle ID, icons and plugins. |
 | `eas.json` | Build profiles for EAS: `development`, `preview` and `production`. |
+
+## Backend: Supabase
+
+The app uses [Supabase](https://supabase.com) for accounts and data.
+
+- Copy `.env.example` to `.env` and add the project URL and publishable key. Never commit `.env`.
+- Sign-in: the Student enters a university email and gets a code by email. There is no password.
+- Only domains in the table `allowed_email_domains` can sign up. The database checks this at sign-up.
+- Each new user gets a row in `profiles`.
+- In the Supabase dashboard, the "Magic Link" email template must show the code: `{{ .Token }}`.
 
 ## Build and ship to iPhone (TestFlight)
 
@@ -46,4 +58,5 @@ EAS builds in the cloud, so you do not need a Mac. After `submit`, add testers i
 
 - Bundle ID: `com.cisto.app` is a placeholder. It cannot change after the first upload to App Store Connect.
 - App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
-- Backend for accounts, plans and chat: not chosen yet.
+- University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
+- Partner accounts: not built yet. They sign up in a different way.
