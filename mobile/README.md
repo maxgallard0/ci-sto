@@ -44,15 +44,18 @@ The app uses [Supabase](https://supabase.com) for accounts and data.
 
 ## Build and ship to iPhone (TestFlight)
 
-This needs the Apple Developer account. Max owns it.
+This needs the Apple Developer account (Max) and an Expo account. Run it on a Mac or PC, in `mobile/`:
 
 ```bash
 npx eas-cli@latest login
-npx eas-cli@latest build --platform ios --profile production
-npx eas-cli@latest submit --platform ios
+npx eas-cli@latest init
+npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
-EAS builds in the cloud, so you do not need a Mac. After `submit`, add testers in App Store Connect under TestFlight.
+- `init` links the app to the Expo account and adds its project ID to `app.json`. Commit that change.
+- `build` asks for the Apple ID once. Let EAS create the certificates and the app in App Store Connect.
+- EAS builds in the cloud, so you do not need a Mac. When it finishes, the build appears in App Store Connect under TestFlight after about 10–30 minutes.
+- The Supabase URL and publishable key for builds are in `eas.json`. They are public by design.
 
 ## Open questions
 
