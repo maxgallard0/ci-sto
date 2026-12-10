@@ -29,6 +29,7 @@ Before you open a pull request, run `npm run typecheck` and `npm run lint`.
 | `assets/images/` | Logo, app icon and splash image. |
 | `src/lib/` | Supabase client, session and the university email check. |
 | `src/lib/cerchia.ts` | Cerchia: requests, codes and search. |
+| `src/lib/chat.ts` | Plan chat: messages, live updates and the list of chats. |
 | `src/lib/plans.ts` | Plan queries and formatting (dates, prices). |
 | `supabase/migrations/` | Database changes in SQL: tables, Row Level Security and triggers. |
 | `app.json` | App name, bundle ID, icons and plugins. |
@@ -67,5 +68,6 @@ npx eas-cli@latest build --platform ios --profile production --auto-submit
 - Partner accounts: not built yet. They sign up in a different way.
 - Dates and times are typed as text (`YYYY-MM-DD`, `HH:MM`). A date picker is a later improvement.
 - Cerchia (decided by Max, 10 December 2026): mutual, the other person accepts. People join from a plan, by name or with a personal code. Opening a code connects at once.
+- Plan chat (`ORG-18`): only the Organizer and accepted people can read and write. A welcome message shows when someone joins. There are no photos, replies or unread counts yet.
 - Reminders (`ORG-14` #3) show in the app only. There are no push notifications yet.
 - Not built yet from the Must stories: shared interests on a profile (`STU-02` #3, `STU-07` #4), "Program updated" (`ORG-02` #2, conflict C-03), deposits and payments (`ORG-12`, `ORG-13`, conflict C-02).

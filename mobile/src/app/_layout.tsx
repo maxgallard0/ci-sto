@@ -62,6 +62,7 @@ function RootStack() {
           <Stack.Screen name="plan/[id]/index" />
           <Stack.Screen name="plan/[id]/activity" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]/invite" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/chat" />
           <Stack.Screen name="person/[id]" />
           <Stack.Screen name="add/[code]" />
         </Stack.Protected>

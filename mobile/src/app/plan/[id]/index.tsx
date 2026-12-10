@@ -91,6 +91,8 @@ export default function PlanScreen() {
   const requests = members.filter((m) => m.status === 'requested');
   const mine = members.find((m) => m.user_id === userId);
   const isFull = plan.capacity !== null && going.length >= plan.capacity;
+  // ORG-18 #1 and #3: the Organizer and accepted people are in the chat.
+  const canChat = isOrganizer || mine?.status === 'accepted';
   const hasPriceDetails = plan.price_includes.length > 0 || plan.price_excludes.length > 0;
 
   async function run(action: () => PromiseLike<{ error: { message: string } | null }>) {
@@ -190,6 +192,13 @@ export default function PlanScreen() {
             ? 'You said you are not going. You can still tap "Ci sto".'
             : `${organizer?.full_name ?? 'The Organizer'} invited you${myInvite.reminded_at ? ' and sent you a reminder' : ''}. Tap "Ci sto" and you are in.`}
         </Notice>
+      ) : null}
+
+      {canChat ? (
+        <Button
+          label="Open the group chat"
+          onPress={() => router.push({ pathname: '/plan/[id]/chat', params: { id: plan.id } })}
+        />
       ) : null}
 
       {/* STU-10: full price and what it includes */}
