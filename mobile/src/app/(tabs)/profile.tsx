@@ -11,8 +11,8 @@ import { supabase } from '@/lib/supabase';
 
 type Profile = { full_name: string | null; university: string | null };
 
-/** Placeholder home: shows the profile and lets the Student set their name. */
-export default function HomeScreen() {
+/** Profile: shows the account and lets the Student set their name. */
+export default function ProfileScreen() {
   const { session } = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState('');

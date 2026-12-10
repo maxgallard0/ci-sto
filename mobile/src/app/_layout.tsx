@@ -57,7 +57,10 @@ function RootStack() {
           <Stack.Screen name="verify" />
         </Stack.Protected>
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="home" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="plan/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/index" />
+          <Stack.Screen name="plan/[id]/activity" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
     </>

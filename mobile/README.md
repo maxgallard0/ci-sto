@@ -28,6 +28,7 @@ Before you open a pull request, run `npm run typecheck` and `npm run lint`.
 | `src/constants/theme.ts` | Colour, font, radius and spacing tokens from the design system. |
 | `assets/images/` | Logo, app icon and splash image. |
 | `src/lib/` | Supabase client, session and the university email check. |
+| `src/lib/plans.ts` | Plan queries and formatting (dates, prices). |
 | `supabase/migrations/` | Database changes in SQL: tables, Row Level Security and triggers. |
 | `app.json` | App name, bundle ID, icons and plugins. |
 | `eas.json` | Build profiles for EAS: `development`, `preview` and `production`. |
@@ -63,3 +64,5 @@ npx eas-cli@latest build --platform ios --profile production --auto-submit
 - App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
 - University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
 - Partner accounts: not built yet. They sign up in a different way.
+- Dates and times are typed as text (`YYYY-MM-DD`, `HH:MM`). A date picker is a later improvement.
+- Not built yet from the Must stories: Cerchia and invitations (`STU-02` #2, `STU-07` #1 and #3, `ORG-14`), profiles of other people (`STU-07` #4), "Program updated" (`ORG-02` #2, conflict C-03), deposits and payments (`ORG-12`, `ORG-13`, conflict C-02).
