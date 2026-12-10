@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -146,6 +147,7 @@ export default function ProfileScreen() {
         <Text style={styles.value}>{profile.university ?? 'Not set'}</Text>
         <Text style={styles.hint}>It comes from your university email.</Text>
       </View>
+      <Button label="See the app as a Partner (preview)" variant="text" onPress={() => router.push('/partner')} />
     </Screen>
   );
 }

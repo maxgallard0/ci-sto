@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { formatDateRange, formatPrice, type MemberStatus, type PlanCard as Card } from '@/lib/plans';
+import { useExtras } from '@/preview/plan-extras';
 
 const memberLabel: Record<MemberStatus, string> = {
   requested: 'Request sent',
@@ -12,6 +13,7 @@ const memberLabel: Record<MemberStatus, string> = {
 };
 
 export function PlanCard({ plan, memberStatus }: { plan: Card; memberStatus?: MemberStatus }) {
+  const style = useExtras(plan.id).style;
   const going = plan.going_count === 1 ? '1 person going' : `${plan.going_count} people going`;
   return (
     <Pressable
@@ -29,6 +31,7 @@ export function PlanCard({ plan, memberStatus }: { plan: Card; memberStatus?: Me
       <Text style={styles.meta}>
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
+      {style ? <Badge label={style.label} tone="soft" /> : null}
       <View style={styles.footer}>
         <Text style={styles.going}>{going}</Text>
         <Text style={styles.price}>{formatPrice(plan.price_cents)}</Text>

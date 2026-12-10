@@ -3,28 +3,50 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
+import { TextField } from '@/components/text-field';
 import { PlanCard } from '@/components/plan-card';
 import { Empty, ErrorState, Loading } from '@/components/state';
 import { Colors, Spacing } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { listPublishedPlans } from '@/lib/plans';
 import { useLoad } from '@/lib/use-load';
+import { extrasStore } from '@/preview/plan-extras';
 
-/** Plans feed. STU-02 #1: filter the feed by city. */
+/** Plans feed. STU-02 #1: filter the feed by city. ORG-01 #3: search also matches spending styles. */
 export default function PlansFeed() {
   const [city, setCity] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const extras = extrasStore.use().plans;
   const { data, error, loading, reload } = useLoad(useCallback(() => listPublishedPlans(), []));
 
   const cities = useMemo(
     () => [...new Set((data ?? []).map((plan) => plan.city))].sort(),
     [data],
   );
-  const plans = (data ?? []).filter((plan) => !city || plan.city === city);
+  const words = search.trim().toLowerCase();
+  const plans = (data ?? [])
+    .filter((plan) => !city || plan.city === city)
+    .filter((plan) => {
+      if (!words) return true;
+      const style = extras[plan.id]?.style;
+      const text = [plan.title, plan.city, style?.label, ...(style?.options ?? []).map((o) => o.label)]
+        .join(' ')
+        .toLowerCase();
+      return text.includes(words);
+    });
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={Type.title}>Plans</Text>
+        <TextField
+          label="SEARCH"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="A city, a trip or what you want to spend on"
+          autoCapitalize="none"
+          returnKeyType="search"
+        />
         {cities.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             <Chip label="All cities" selected={!city} onPress={() => setCity(null)} />
@@ -37,7 +59,7 @@ export default function PlansFeed() {
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
         {data && plans.length === 0 ? (
           <Empty
-            title={city ? `No plans in ${city} yet` : 'No plans yet'}
+            title={words ? 'No plans match your search' : city ? `No plans in ${city} yet` : 'No plans yet'}
             body="When an Organizer publishes a plan, it shows here."
           />
         ) : null}

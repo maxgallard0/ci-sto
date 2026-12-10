@@ -9,8 +9,42 @@ import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { Type } from '@/constants/typography';
-import { parseIsoDate, today, toList } from '@/lib/plans';
+import { formatDateRange, parseIsoDate, today, toList } from '@/lib/plans';
 import { supabase } from '@/lib/supabase';
+import { exampleStillIn, newId, updateExtras, type PlanChange } from '@/preview/plan-extras';
+
+/**
+ * ORG-19 #1 and #2 (preview): when the Organizer changes the dates or the
+ * place of a published plan, the change shows at the top of the plan and
+ * everyone who joined is asked "Still in?".
+ */
+async function recordBigChanges(
+  planId: string,
+  before: { status: string; city: string; starts_on: string; ends_on: string },
+  after: { city: string; starts_on: string; ends_on: string },
+) {
+  if (before.status !== 'published') return;
+  const found: Pick<PlanChange, 'kind' | 'before' | 'after'>[] = [];
+  if (before.starts_on !== after.starts_on || before.ends_on !== after.ends_on) {
+    found.push({
+      kind: 'dates',
+      before: formatDateRange(before.starts_on, before.ends_on),
+      after: formatDateRange(after.starts_on, after.ends_on),
+    });
+  }
+  if (before.city !== after.city) found.push({ kind: 'place', before: before.city, after: after.city });
+  if (!found.length) return;
+  const { data } = await supabase.from('plan_members').select('user_id').eq('plan_id', planId).eq('status', 'accepted');
+  const others = (data ?? []).map((r) => r.user_id as string);
+  const at = new Date().toISOString();
+  updateExtras(planId, (prev) => ({
+    ...prev,
+    changes: [
+      ...found.map((c) => ({ ...c, id: newId(), note: '', big: true, at, answers: exampleStillIn(others) })),
+      ...(prev.changes ?? []),
+    ],
+  }));
+}
 
 type Errors = Partial<Record<'title' | 'city' | 'starts' | 'ends' | 'price' | 'capacity', string>>;
 
@@ -32,6 +66,8 @@ export default function PlanForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // What the plan was before this edit, for ORG-19.
+  const [original, setOriginal] = useState<{ status: string; city: string; starts_on: string; ends_on: string } | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -42,6 +78,7 @@ export default function PlanForm() {
       .single()
       .then(({ data }) => {
         if (!data) return;
+        setOriginal({ status: data.status, city: data.city, starts_on: data.starts_on, ends_on: data.ends_on });
         setKind(data.kind);
         setTitle(data.title);
         setCity(data.city);
@@ -94,6 +131,7 @@ export default function PlanForm() {
       setSaveError('Could not save the plan. Try again.');
       return;
     }
+    if (editing && original) recordBigChanges(id!, original, values);
     if (editing) router.back();
     else router.replace({ pathname: '/plan/[id]', params: { id: result.data.id } });
   }

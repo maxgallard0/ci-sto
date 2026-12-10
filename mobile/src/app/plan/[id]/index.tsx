@@ -8,6 +8,15 @@ import { Button } from '@/components/button';
 import { CiStoButton } from '@/components/ci-sto-button';
 import { Notice } from '@/components/notice';
 import { PersonRow } from '@/components/person-row';
+import {
+  AgreementCard,
+  ChangeBanner,
+  DepositCard,
+  missingOptionPrice,
+  OrganizerTools,
+  PartnerOffers,
+  SpendStyleBlock,
+} from '@/components/plan-preview';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius } from '@/constants/theme';
@@ -125,7 +134,14 @@ export default function PlanScreen() {
         .eq('plan_id', plan.id)
         .eq('user_id', invite.user_id),
     );
-  const publish = () => run(() => supabase.from('plans').update({ status: 'published' }).eq('id', plan.id));
+  const publish = () => {
+    // ORG-01 #4
+    if (missingOptionPrice(plan.id)) {
+      setActionError('Add a price to this option. Open "Spending style" to add it.');
+      return;
+    }
+    run(() => supabase.from('plans').update({ status: 'published' }).eq('id', plan.id));
+  };
   const removeActivity = (activity: Activity) =>
     run(() => supabase.from('plan_activities').delete().eq('id', activity.id));
   const deleteDraft = () =>
@@ -185,6 +201,7 @@ export default function PlanScreen() {
       <Text style={styles.meta}>
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
+      <SpendStyleBlock planId={plan.id} />
 
       {actionError ? <Notice>{actionError}</Notice> : null}
       {myInvite && !mine ? (
@@ -193,6 +210,10 @@ export default function PlanScreen() {
             ? 'You said you are not going. You can still tap "Ci sto".'
             : `${organizer?.full_name ?? 'The Organizer'} invited you${myInvite.reminded_at ? ' and sent you a reminder' : ''}. Tap "Ci sto" and you are in.`}
         </Notice>
+      ) : null}
+
+      {(mine?.status === 'accepted' || isOrganizer) && userId ? (
+        <ChangeBanner planId={plan.id} me={userId} asOrganizer={isOrganizer} />
       ) : null}
 
       {canChat ? (
@@ -236,6 +257,15 @@ export default function PlanScreen() {
       </Pressable>
 
       {plan.description ? <Text style={styles.body}>{plan.description}</Text> : null}
+
+      <PartnerOffers planId={plan.id} goingCount={going.length} />
+      {isOrganizer && plan.status === 'published' ? <OrganizerTools plan={plan} goingCount={going.length} /> : null}
+      {mine?.status === 'accepted' && userId ? (
+        <>
+          <AgreementCard plan={plan} me={userId} organizerName={organizer?.full_name ?? 'The Organizer'} />
+          <DepositCard plan={plan} me={userId} />
+        </>
+      ) : null}
 
       {/* STU-08: program day by day */}
       <Text style={styles.section}>Program</Text>
