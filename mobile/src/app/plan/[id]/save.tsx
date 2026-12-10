@@ -77,7 +77,7 @@ export default function SaveScreen() {
           <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
         </View>
         <Text style={styles.meta}>
-          {formatPrice(saved)} of {formatPrice(price)} saved
+          {formatPrice(Math.min(saved, price))} of {formatPrice(price)} saved
         </Text>
       </View>
 
