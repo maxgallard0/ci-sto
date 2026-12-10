@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { CiStoButton } from '@/components/ci-sto-button';
 import { Notice } from '@/components/notice';
+import { PersonRow } from '@/components/person-row';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius } from '@/constants/theme';
@@ -18,6 +18,7 @@ import {
   formatTime,
   getPlan,
   type Activity,
+  type Invite,
   type Member,
 } from '@/lib/plans';
 import { useSession } from '@/lib/session';
@@ -73,9 +74,20 @@ export default function PlanScreen() {
     );
   }
 
-  const { plan, activities, members, organizer } = data;
+  const { plan, activities, members, organizer, invites, cerchia } = data;
   const isOrganizer = plan.organizer_id === userId;
-  const going = members.filter((m) => m.status === 'accepted');
+  const inCerchia = (id: string) => id !== userId && cerchia.has(id);
+  // STU-07 #1: people from my Cerchia first.
+  const going = members
+    .filter((m) => m.status === 'accepted')
+    .sort((a, b) => Number(inCerchia(b.user_id)) - Number(inCerchia(a.user_id)));
+  const cerchiaGoing = going.filter((m) => inCerchia(m.user_id)).length;
+  const myInvite = invites.find((i) => i.user_id === userId);
+  const memberIds = new Set(members.map((m) => m.user_id));
+  // ORG-14 #2: three lists.
+  const invitedIn = invites.filter((i) => members.some((m) => m.user_id === i.user_id && m.status === 'accepted'));
+  const invitedNo = invites.filter((i) => !memberIds.has(i.user_id) && i.response === 'declined');
+  const invitedWaiting = invites.filter((i) => !memberIds.has(i.user_id) && i.response === 'pending');
   const requests = members.filter((m) => m.status === 'requested');
   const mine = members.find((m) => m.user_id === userId);
   const isFull = plan.capacity !== null && going.length >= plan.capacity;
@@ -97,6 +109,18 @@ export default function PlanScreen() {
   const answer = (member: Member, status: 'accepted' | 'declined') =>
     run(() =>
       supabase.from('plan_members').update({ status }).eq('plan_id', plan.id).eq('user_id', member.user_id),
+    );
+  const notGoing = () =>
+    run(() =>
+      supabase.from('plan_invites').update({ response: 'declined' }).eq('plan_id', plan.id).eq('user_id', userId!),
+    );
+  const remind = (invite: Invite) =>
+    run(() =>
+      supabase
+        .from('plan_invites')
+        .update({ reminded_at: new Date().toISOString() })
+        .eq('plan_id', plan.id)
+        .eq('user_id', invite.user_id),
     );
   const publish = () => run(() => supabase.from('plans').update({ status: 'published' }).eq('id', plan.id));
   const removeActivity = (activity: Activity) =>
@@ -124,6 +148,9 @@ export default function PlanScreen() {
           loading={busy}
           disabled={isFull}
         />
+        {myInvite && myInvite.response === 'pending' ? (
+          <Button label="Not going" variant="text" onPress={notGoing} disabled={busy} />
+        ) : null}
       </View>
     );
   } else {
@@ -157,6 +184,13 @@ export default function PlanScreen() {
       </Text>
 
       {actionError ? <Notice>{actionError}</Notice> : null}
+      {myInvite && !mine ? (
+        <Notice>
+          {myInvite.response === 'declined'
+            ? 'You said you are not going. You can still tap "Ci sto".'
+            : `${organizer?.full_name ?? 'The Organizer'} invited you${myInvite.reminded_at ? ' and sent you a reminder' : ''}. Tap "Ci sto" and you are in.`}
+        </Notice>
+      ) : null}
 
       {/* STU-10: full price and what it includes */}
       <Pressable
@@ -233,22 +267,24 @@ export default function PlanScreen() {
             ? ` · ${going.length}`
             : ''}
       </Text>
-      <View style={styles.person}>
-        <Avatar id={plan.organizer_id} name={organizer?.full_name} />
-        <View>
-          <Text style={styles.personName}>{organizer?.full_name ?? 'Organizer'}</Text>
-          <Text style={styles.meta}>Organizer{organizer?.university ? ` · ${organizer.university}` : ''}</Text>
-        </View>
-      </View>
+      <PersonRow
+        id={plan.organizer_id}
+        name={organizer?.full_name ?? 'Organizer'}
+        detail={`Organizer${organizer?.university ? ` · ${organizer.university}` : ''}`}
+        badge={inCerchia(plan.organizer_id) ? <Badge label="Cerchia" tone="lime" /> : null}
+      />
       {going.length === 0 ? <Text style={styles.body}>Be the first to join.</Text> : null}
+      {going.some((m) => m.user_id !== userId) && cerchiaGoing === 0 && !isOrganizer ? (
+        <Text style={styles.meta}>Nobody from your Cerchia yet</Text>
+      ) : null}
       {going.map((member) => (
-        <View key={member.user_id} style={styles.person}>
-          <Avatar id={member.user_id} name={member.profile?.full_name} />
-          <View>
-            <Text style={styles.personName}>{member.profile?.full_name ?? 'New member'}</Text>
-            {member.profile?.university ? <Text style={styles.meta}>{member.profile.university}</Text> : null}
-          </View>
-        </View>
+        <PersonRow
+          key={member.user_id}
+          id={member.user_id}
+          name={member.user_id === userId ? 'You' : member.profile?.full_name}
+          detail={member.profile?.university}
+          badge={inCerchia(member.user_id) ? <Badge label="Cerchia" tone="lime" /> : null}
+        />
       ))}
 
       {/* Organizer: requests and plan actions */}
@@ -258,16 +294,53 @@ export default function PlanScreen() {
           {requests.length === 0 ? <Text style={styles.body}>No new requests.</Text> : null}
           {requests.map((member) => (
             <View key={member.user_id} style={styles.card}>
-              <View style={styles.person}>
-                <Avatar id={member.user_id} name={member.profile?.full_name} />
-                <Text style={styles.personName}>{member.profile?.full_name ?? 'New member'}</Text>
-              </View>
+              <PersonRow
+                id={member.user_id}
+                name={member.profile?.full_name}
+                detail={member.profile?.university}
+                badge={inCerchia(member.user_id) ? <Badge label="Cerchia" tone="lime" /> : null}
+              />
               <View style={styles.row}>
                 <Button label="Accept" onPress={() => answer(member, 'accepted')} disabled={busy || isFull} />
                 <Button label="Decline" variant="text" onPress={() => answer(member, 'declined')} disabled={busy} />
               </View>
             </View>
           ))}
+          {/* ORG-14: invitations from my Cerchia */}
+          <Text style={styles.section}>Invitations</Text>
+          {plan.status === 'published' ? (
+            <Button
+              label="Invite from my Cerchia"
+              variant="text"
+              onPress={() => router.push({ pathname: '/plan/[id]/invite', params: { id: plan.id } })}
+            />
+          ) : (
+            <Text style={styles.body}>Publish the plan to invite people from your Cerchia.</Text>
+          )}
+          {invites.length ? (
+            <>
+              <Text style={styles.listTitle}>In · {invitedIn.length}</Text>
+              {invitedIn.map((i) => (
+                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} />
+              ))}
+              <Text style={styles.listTitle}>Not going · {invitedNo.length}</Text>
+              {invitedNo.map((i) => (
+                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} />
+              ))}
+              <Text style={styles.listTitle}>No answer yet · {invitedWaiting.length}</Text>
+              {invitedWaiting.map((i) => (
+                <PersonRow
+                  key={i.user_id}
+                  id={i.user_id}
+                  name={i.profile?.full_name}
+                  detail={i.reminded_at ? 'Reminder sent' : null}
+                  action={
+                    i.reminded_at ? null : <Button label="Remind" variant="text" onPress={() => remind(i)} disabled={busy} />
+                  }
+                />
+              ))}
+            </>
+          ) : null}
           <View style={styles.row}>
             <Button
               label="Edit plan"
@@ -306,8 +379,6 @@ const styles = StyleSheet.create({
   time: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.blue, width: 44 },
   activityText: { flex: 1 },
   activityTitle: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.ink },
-  person: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  personName: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.ink },
   footer: { gap: 10 },
   footerPrice: { fontFamily: Fonts.bodyExtraBold, fontSize: 15, color: Colors.ink, textAlign: 'center' },
 });

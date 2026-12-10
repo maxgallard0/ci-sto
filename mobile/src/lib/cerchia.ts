@@ -1,0 +1,102 @@
+import { supabase } from '@/lib/supabase';
+
+export type Person = { id: string; full_name: string | null; university: string | null };
+
+export type CerchiaState = {
+  members: Person[];
+  incoming: Person[];
+  outgoing: Person[];
+};
+
+/** Relation of the signed-in user to another person. */
+export type Relation = 'none' | 'sent' | 'received' | 'cerchia';
+
+const PERSON = 'id, full_name, university';
+
+export async function loadCerchia(me: string): Promise<CerchiaState> {
+  const { data: links, error } = await supabase
+    .from('cerchia_links')
+    .select('requester_id, addressee_id, status');
+  if (error) throw error;
+
+  const ids = [...new Set((links ?? []).map((l) => (l.requester_id === me ? l.addressee_id : l.requester_id)))];
+  const people = new Map<string, Person>();
+  if (ids.length) {
+    const { data, error: peopleError } = await supabase.from('profiles').select(PERSON).in('id', ids);
+    if (peopleError) throw peopleError;
+    for (const p of data ?? []) people.set(p.id, p);
+  }
+
+  const state: CerchiaState = { members: [], incoming: [], outgoing: [] };
+  for (const link of links ?? []) {
+    const otherId = link.requester_id === me ? link.addressee_id : link.requester_id;
+    const person = people.get(otherId) ?? { id: otherId, full_name: null, university: null };
+    if (link.status === 'accepted') state.members.push(person);
+    else if (link.addressee_id === me) state.incoming.push(person);
+    else state.outgoing.push(person);
+  }
+  const byName = (a: Person, b: Person) => (a.full_name ?? '').localeCompare(b.full_name ?? '');
+  state.members.sort(byName);
+  return state;
+}
+
+export function relationTo(state: CerchiaState | null, id: string): Relation {
+  if (!state) return 'none';
+  if (state.members.some((p) => p.id === id)) return 'cerchia';
+  if (state.incoming.some((p) => p.id === id)) return 'received';
+  if (state.outgoing.some((p) => p.id === id)) return 'sent';
+  return 'none';
+}
+
+export async function searchStudents(query: string, me: string) {
+  const text = query.trim().replace(/[%_,()]/g, ' ');
+  if (text.length < 2) return [];
+  const { data, error } = await supabase
+    .from('profiles')
+    .select(PERSON)
+    .ilike('full_name', `%${text}%`)
+    .neq('id', me)
+    .order('full_name')
+    .limit(20);
+  if (error) throw error;
+  return (data ?? []) as Person[];
+}
+
+/** Sends a request. If the other person already asked me, this accepts it. */
+export async function requestCerchia(other: string) {
+  const { data, error } = await supabase.rpc('cerchia_request', { other });
+  if (error) throw error;
+  return data as 'pending' | 'accepted';
+}
+
+export async function acceptCerchia(other: string, me: string) {
+  const { error } = await supabase
+    .from('cerchia_links')
+    .update({ status: 'accepted' })
+    .eq('requester_id', other)
+    .eq('addressee_id', me);
+  if (error) throw error;
+}
+
+/** Declines, cancels or removes, whoever asked first. */
+export async function removeCerchia(other: string, me: string) {
+  const { error } = await supabase
+    .from('cerchia_links')
+    .delete()
+    .or(
+      `and(requester_id.eq.${me},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${me})`,
+    );
+  if (error) throw error;
+}
+
+export async function myInviteCode() {
+  const { data, error } = await supabase.rpc('my_invite_code');
+  if (error) throw error;
+  return data as string;
+}
+
+export async function addByCode(code: string) {
+  const { data, error } = await supabase.rpc('cerchia_add_by_code', { code });
+  if (error) throw error;
+  return data as string;
+}

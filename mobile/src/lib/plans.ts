@@ -34,6 +34,13 @@ export type Activity = {
   place: string | null;
 };
 
+export type Invite = {
+  user_id: string;
+  response: 'pending' | 'declined';
+  reminded_at: string | null;
+  profile: { full_name: string | null; university: string | null } | null;
+};
+
 export type Member = {
   user_id: string;
   status: MemberStatus;
@@ -117,18 +124,62 @@ export async function getPlan(id: string) {
   if (activities.error) throw activities.error;
   if (members.error) throw members.error;
 
-  const organizer = await supabase
-    .from('profiles')
-    .select('full_name, university')
-    .eq('id', plan.data.organizer_id)
-    .single();
+  const [organizer, invites, links] = await Promise.all([
+    supabase.from('profiles').select('full_name, university').eq('id', plan.data.organizer_id).single(),
+    supabase
+      .from('plan_invites')
+      .select('user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university)')
+      .eq('plan_id', id)
+      .order('created_at'),
+    supabase.from('cerchia_links').select('requester_id, addressee_id').eq('status', 'accepted'),
+  ]);
+  if (invites.error) throw invites.error;
+  if (links.error) throw links.error;
+
+  const cerchia = new Set<string>();
+  for (const link of links.data ?? []) {
+    cerchia.add(link.requester_id);
+    cerchia.add(link.addressee_id);
+  }
 
   return {
     plan: plan.data as Plan,
     activities: (activities.data ?? []) as Activity[],
     members: (members.data ?? []) as unknown as Member[],
     organizer: organizer.data,
+    invites: (invites.data ?? []) as unknown as Invite[],
+    /** Ids of people in my Cerchia (may include my own id). */
+    cerchia,
   };
+}
+
+/** Plans I am invited to and have not joined yet. */
+export async function listMyInvites(userId: string) {
+  const [{ data: invites, error }, { data: memberships, error: memberError }] = await Promise.all([
+    supabase.from('plan_invites').select('plan_id, response, reminded_at').eq('user_id', userId),
+    supabase.from('plan_members').select('plan_id').eq('user_id', userId),
+  ]);
+  if (error) throw error;
+  if (memberError) throw memberError;
+  const joined = new Set((memberships ?? []).map((m) => m.plan_id));
+  const open = (invites ?? []).filter((i) => !joined.has(i.plan_id));
+  if (!open.length) return [];
+
+  const { data: cards, error: cardsError } = await supabase
+    .from('plan_cards')
+    .select(CARD_FIELDS)
+    .in(
+      'id',
+      open.map((i) => i.plan_id),
+    )
+    .order('starts_on');
+  if (cardsError) throw cardsError;
+  const byId = new Map(open.map((i) => [i.plan_id as string, i]));
+  return ((cards ?? []) as PlanCard[]).map((plan) => ({
+    plan,
+    response: byId.get(plan.id)!.response as 'pending' | 'declined',
+    reminded: Boolean(byId.get(plan.id)!.reminded_at),
+  }));
 }
 
 // Formatting --------------------------------------------------------------------

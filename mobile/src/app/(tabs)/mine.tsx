@@ -8,7 +8,7 @@ import { PlanCard } from '@/components/plan-card';
 import { Empty, ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { Type } from '@/constants/typography';
-import { listMyJoinedPlans, listMyOrganizedPlans } from '@/lib/plans';
+import { listMyInvites, listMyJoinedPlans, listMyOrganizedPlans } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 
@@ -17,11 +17,12 @@ export default function MyPlans() {
   const userId = session?.user.id ?? '';
   const { data, error, loading, reload } = useLoad(
     useCallback(async () => {
-      const [organized, joined] = await Promise.all([
+      const [organized, joined, invites] = await Promise.all([
         listMyOrganizedPlans(userId),
         listMyJoinedPlans(userId),
+        listMyInvites(userId),
       ]);
-      return { organized, joined };
+      return { organized, joined, invites };
     }, [userId]),
   );
 
@@ -34,6 +35,23 @@ export default function MyPlans() {
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
         {data ? (
           <>
+            {data.invites.length ? (
+              <>
+                <Text style={styles.section}>Invitations · {data.invites.length}</Text>
+                <View style={styles.list}>
+                  {data.invites.map(({ plan, response, reminded }) => (
+                    <View key={plan.id} style={styles.invite}>
+                      <Text style={styles.inviteNote}>
+                        {response === 'declined'
+                          ? 'You said you are not going'
+                          : `${plan.organizer_name ?? 'An Organizer'} invited you${reminded ? ' · Reminder' : ''}`}
+                      </Text>
+                      <PlanCard plan={plan} />
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
             <Text style={styles.section}>Plans I joined</Text>
             {data.joined.length === 0 ? (
               <Empty title="No plans yet" body='Find a plan in Plans and tap "Ci sto".' />
@@ -66,4 +84,6 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.screen, gap: 16 },
   section: { fontFamily: Fonts.bodyExtraBold, fontSize: 18, color: Colors.ink, marginTop: 8 },
   list: { gap: 12 },
+  invite: { gap: 6 },
+  inviteNote: { fontFamily: Fonts.bodyBold, fontSize: 13, color: Colors.blueDark },
 });

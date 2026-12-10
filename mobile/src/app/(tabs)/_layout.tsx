@@ -33,6 +33,10 @@ export default function TabsLayout() {
         options={{ title: 'My plans', tabBarIcon: icon('calendar-outline', 'calendar') }}
       />
       <Tabs.Screen
+        name="cerchia"
+        options={{ title: 'Cerchia', tabBarIcon: icon('people-outline', 'people') }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{ title: 'Profile', tabBarIcon: icon('person-outline', 'person') }}
       />
