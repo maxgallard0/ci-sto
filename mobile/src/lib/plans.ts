@@ -182,10 +182,10 @@ export function formatPrice(cents: number | null) {
   return `€${Number.isInteger(euros) ? euros : euros.toFixed(2)}`;
 }
 
-/** Splits a text field into a list: one item per line or comma. */
+/** Splits a text field into a list: one item per line. */
 export function toList(value: string) {
   return value
-    .split(/[\n,]/)
+    .split('\n')
     .map((item) => item.trim())
     .filter(Boolean);
 }

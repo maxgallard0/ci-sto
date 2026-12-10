@@ -35,6 +35,11 @@ function confirm(title: string, message: string, onYes: () => void) {
   ]);
 }
 
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
 function groupByDay(activities: Activity[]) {
   const days = new Map<string, Activity[]>();
   for (const activity of activities) {
@@ -62,7 +67,7 @@ export default function PlanScreen() {
   if (error || !data) {
     return (
       <Screen>
-        <Button label="Back" variant="text" onPress={() => router.back()} />
+        <Button label="Back" variant="text" onPress={goBack} />
         <ErrorState message={error ?? 'This plan is not available.'} onRetry={reload} />
       </Screen>
     );
@@ -100,7 +105,7 @@ export default function PlanScreen() {
     confirm('Delete this draft?', 'You cannot undo this.', async () => {
       const { error: deleteError } = await supabase.from('plans').delete().eq('id', plan.id);
       if (deleteError) setActionError(deleteError.message);
-      else router.back();
+      else goBack();
     });
 
   let footer: React.ReactNode;
@@ -140,7 +145,7 @@ export default function PlanScreen() {
 
   return (
     <Screen footer={footer}>
-      <Button label="Back" variant="text" onPress={() => router.back()} />
+      <Button label="Back" variant="text" onPress={goBack} />
       <View style={styles.row}>
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft: only you can see it" tone="soft" /> : null}
@@ -221,8 +226,12 @@ export default function PlanScreen() {
 
       {/* STU-07: who is going */}
       <Text style={styles.section}>
-        Who is going{going.length ? ` · ${going.length}` : ''}
-        {plan.capacity ? ` of ${plan.capacity}` : ''}
+        Who is going
+        {plan.capacity
+          ? ` · ${going.length} of ${plan.capacity}`
+          : going.length
+            ? ` · ${going.length}`
+            : ''}
       </Text>
       <View style={styles.person}>
         <Avatar id={plan.organizer_id} name={organizer?.full_name} />
