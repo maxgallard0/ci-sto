@@ -59,7 +59,9 @@ export default function NewOffer() {
       <Text style={styles.label}>FOR WHICH TRIP?</Text>
       {loading && !data ? <Loading /> : null}
       {error ? <ErrorState message={error} onRetry={reload} /> : null}
-      {data && data.length === 0 ? <Empty title="No trips yet" body="When students publish a trip, it shows here." /> : null}
+      {data && data.length === 0 ? (
+        <Empty title="No trips yet" body="When students publish a trip, it shows here." />
+      ) : null}
       {data?.map((p) => (
         <Pressable
           key={p.id}
@@ -73,7 +75,13 @@ export default function NewOffer() {
           </Text>
         </Pressable>
       ))}
-      <TextField label="TITLE" value={title} onChangeText={setTitle} placeholder="2 nights with breakfast" maxLength={60} />
+      <TextField
+        label="TITLE"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="2 nights with breakfast"
+        maxLength={60}
+      />
       <TextField
         label="DETAILS"
         value={details}
@@ -84,10 +92,22 @@ export default function NewOffer() {
       />
       <View style={styles.row}>
         <View style={styles.half}>
-          <TextField label="PRICE PER PERSON (€)" value={price} onChangeText={setPrice} placeholder="25" keyboardType="decimal-pad" />
+          <TextField
+            label="PRICE PER PERSON (€)"
+            value={price}
+            onChangeText={setPrice}
+            placeholder="25"
+            keyboardType="decimal-pad"
+          />
         </View>
         <View style={styles.half}>
-          <TextField label="MINIMUM PEOPLE" value={min} onChangeText={setMin} placeholder="Optional" keyboardType="number-pad" />
+          <TextField
+            label="MINIMUM PEOPLE"
+            value={min}
+            onChangeText={setMin}
+            placeholder="Optional"
+            keyboardType="number-pad"
+          />
         </View>
       </View>
       {formError ? <Notice>{formError}</Notice> : null}

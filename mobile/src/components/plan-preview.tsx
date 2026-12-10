@@ -14,6 +14,7 @@ import { PreviewBanner } from '@/components/preview-banner';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { formatDateRange, formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
+import { partnerStore, RULE_KEYS, RULE_LABELS, useBookings } from '@/preview/partner';
 import { tripStore } from '@/preview/trip';
 import { groupStore, winner } from '@/preview/group';
 import {
@@ -251,6 +252,7 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
   const deposit = extras.deposit;
   const paidCount = deposit ? Object.keys(deposit.paid).length : 0;
   const lastChange = extras.changes?.[0];
+  const booking = useBookings().find((b) => b.planId === plan.id && b.status !== 'declined');
   const open = (
     pathname: '/plan/[id]/style' | '/plan/[id]/agree' | '/plan/[id]/deposit' | '/plan/[id]/change',
     view?: string,
@@ -291,6 +293,12 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
         onPress={() => open('/plan/[id]/deposit')}
       />
       <ToolRow
+        icon="storefront-outline"
+        title="Book a Partner"
+        detail={booking ? BOOKING_WORDS[booking.status] : 'A place for the group, with a group price'}
+        onPress={() => router.push({ pathname: '/plan/[id]/book', params: { id: plan.id } })}
+      />
+      <ToolRow
         icon={extras.cerchiaOnly ? 'lock-closed-outline' : 'people-outline'}
         title="Who can join"
         detail={
@@ -307,6 +315,69 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
       {lastChange ? (
         <Button label="See who is still in" variant="text" onPress={() => open('/plan/[id]/change', 'answers')} />
       ) : null}
+    </View>
+  );
+}
+
+const BOOKING_WORDS = {
+  requested: 'Waiting for the Partner',
+  waiting: 'On the waiting list',
+  confirmed: 'Confirmed by the Partner',
+  declined: 'Not this time',
+  noshow: 'Marked as did not show up',
+} as const;
+
+// PAR-13 #1, PAR-15 #4: each person in the plan accepts the Partner's house rules ----
+
+export function HouseRulesCard({
+  planId,
+  me,
+  name,
+  university,
+}: {
+  planId: string;
+  me: string;
+  name: string;
+  university: string | null;
+}) {
+  const { profile } = partnerStore.useSnapshot();
+  const booking = useBookings().find(
+    (b) => b.planId === planId && (b.status === 'requested' || b.status === 'waiting' || b.status === 'confirmed'),
+  );
+  const keys = RULE_KEYS.filter((k) => profile.rules[k].trim());
+  if (!booking || !keys.length) return null;
+  const mine = booking.members.find((m) => m.id === me);
+  if (mine?.rulesAccepted) return null;
+  const accept = () =>
+    partnerStore.set((s) => ({
+      ...s,
+      bookings: s.bookings.map((b) =>
+        b.id !== booking.id
+          ? b
+          : mine
+            ? { ...b, members: b.members.map((m) => (m.id === me ? { ...m, rulesAccepted: true } : m)) }
+            : {
+                ...b,
+                members: [...b.members, { id: me, name, university, verified: true, rulesAccepted: true, paid: false }],
+              },
+      ),
+    }));
+  return (
+    <View style={[styles.card, styles.highlight]}>
+      <View style={styles.row}>
+        <Text style={styles.title}>House rules of {profile.name.trim() || 'the Partner'}</Text>
+        <Badge label="Preview" tone="ink" />
+      </View>
+      <Text style={styles.meta}>
+        Your group booked {booking.offerTitle} on {formatDay(booking.date)}. Accept the rules so the booking can go
+        ahead.
+      </Text>
+      {keys.map((k) => (
+        <Text key={k} style={styles.body}>
+          {RULE_LABELS[k]}: {profile.rules[k].trim()}
+        </Text>
+      ))}
+      <Button label="I accept" onPress={accept} />
     </View>
   );
 }

@@ -14,6 +14,7 @@ import {
   ChangeBanner,
   Decisions,
   DepositCard,
+  HouseRulesCard,
   missingOptionPrice,
   OrganizerTools,
   PartnerOffers,
@@ -296,6 +297,12 @@ export default function PlanScreen() {
         <>
           <AgreementCard plan={plan} me={userId} organizerName={organizer?.full_name ?? 'The Organizer'} />
           <DepositCard plan={plan} me={userId} />
+          <HouseRulesCard
+            planId={plan.id}
+            me={userId}
+            name={mine.profile?.full_name ?? 'Student'}
+            university={mine.profile?.university ?? null}
+          />
         </>
       ) : null}
 
