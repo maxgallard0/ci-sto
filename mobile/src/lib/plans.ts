@@ -17,6 +17,8 @@ export type PlanCard = {
   organizer_id: string;
   organizer_name: string | null;
   going_count: number;
+  /** STU-05 */
+  languages: string[];
 };
 
 export type Plan = Omit<PlanCard, 'organizer_name' | 'going_count'> & {
@@ -50,11 +52,12 @@ export type Member = {
     university: string | null;
     avatar_url: string | null;
     interests: string[] | null;
+    this_or_that?: string[] | null;
   } | null;
 };
 
 const CARD_FIELDS =
-  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count';
+  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count, languages';
 
 export async function listPublishedPlans(city?: string) {
   let query = supabase
@@ -80,10 +83,7 @@ export async function listMyOrganizedPlans(userId: string) {
 }
 
 export async function listMyJoinedPlans(userId: string) {
-  const { data: rows, error } = await supabase
-    .from('plan_members')
-    .select('plan_id, status')
-    .eq('user_id', userId);
+  const { data: rows, error } = await supabase.from('plan_members').select('plan_id, status').eq('user_id', userId);
   if (error) throw error;
   if (!rows?.length) return [];
 
@@ -109,7 +109,7 @@ export async function getPlan(id: string, me?: string) {
     supabase
       .from('plans')
       .select(
-        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id',
+        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id, languages',
       )
       .eq('id', id)
       .single(),
@@ -121,7 +121,9 @@ export async function getPlan(id: string, me?: string) {
       .order('starts_at', { nullsFirst: true }),
     supabase
       .from('plan_members')
-      .select('user_id, status, created_at, profile:profiles(full_name, university, avatar_url, interests)')
+      .select(
+        'user_id, status, created_at, profile:profiles(full_name, university, avatar_url, interests, this_or_that)',
+      )
       .eq('plan_id', id)
       .order('created_at'),
   ]);
@@ -132,16 +134,20 @@ export async function getPlan(id: string, me?: string) {
   const [organizer, invites, links, myProfile] = await Promise.all([
     supabase
       .from('profiles')
-      .select('full_name, university, avatar_url, interests')
+      .select('full_name, university, avatar_url, interests, this_or_that')
       .eq('id', plan.data.organizer_id)
       .single(),
     supabase
       .from('plan_invites')
-      .select('user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university, avatar_url)')
+      .select(
+        'user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university, avatar_url)',
+      )
       .eq('plan_id', id)
       .order('created_at'),
     supabase.from('cerchia_links').select('requester_id, addressee_id').eq('status', 'accepted'),
-    me ? supabase.from('profiles').select('interests').eq('id', me).single() : Promise.resolve({ data: null }),
+    me
+      ? supabase.from('profiles').select('interests, this_or_that').eq('id', me).single()
+      : Promise.resolve({ data: null }),
   ]);
   if (invites.error) throw invites.error;
   if (links.error) throw links.error;
@@ -161,6 +167,8 @@ export async function getPlan(id: string, me?: string) {
     /** Ids of people in my Cerchia (may include my own id). */
     cerchia,
     myInterests: ((myProfile.data as { interests: string[] } | null)?.interests ?? []) as string[],
+    /** STU-01 */
+    myAnswers: ((myProfile.data as { this_or_that?: string[] } | null)?.this_or_that ?? []) as string[],
   };
 }
 

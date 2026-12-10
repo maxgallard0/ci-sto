@@ -110,8 +110,12 @@ export async function addByCode(code: string) {
 export type TripPeople = {
   planId: string;
   title: string;
+  city: string;
   endsOn: string;
+  /** STU-24: people not in my Cerchia yet. */
   people: Person[];
+  /** STU-25: everyone I was on the trip with. */
+  everyone: Person[];
 };
 
 /**
@@ -136,7 +140,7 @@ export async function peopleFromEndedPlans(me: string, state: CerchiaState): Pro
 
   const { data: plans, error } = await supabase
     .from('plans')
-    .select('id, title, ends_on, organizer_id')
+    .select('id, title, city, ends_on, organizer_id')
     .in('id', ids)
     .lt('ends_on', todayIso)
     .order('ends_on', { ascending: false })
@@ -159,7 +163,7 @@ export async function peopleFromEndedPlans(me: string, state: CerchiaState): Pro
   for (const plan of plans) byPlan.set(plan.id, [plan.organizer_id]);
   for (const m of members ?? []) byPlan.get(m.plan_id)?.push(m.user_id);
 
-  const allIds = [...new Set([...byPlan.values()].flat())].filter((id) => !known.has(id));
+  const allIds = [...new Set([...byPlan.values()].flat())].filter((id) => id !== me);
   if (!allIds.length) return [];
   const { data: profiles, error: profilesError } = await supabase.from('profiles').select(PERSON).in('id', allIds);
   if (profilesError) throw profilesError;
@@ -168,17 +172,21 @@ export async function peopleFromEndedPlans(me: string, state: CerchiaState): Pro
   const seen = new Set<string>();
   const result: TripPeople[] = [];
   for (const plan of plans) {
-    const list = (byPlan.get(plan.id) ?? [])
-      .filter((id) => !known.has(id) && !seen.has(id) && people.has(id))
+    const everyone = [...new Set(byPlan.get(plan.id) ?? [])]
+      .filter((id) => id !== me && people.has(id))
       .map((id) => people.get(id)!);
+    const list = everyone.filter((p) => !known.has(p.id) && !seen.has(p.id));
     list.forEach((p) => seen.add(p.id));
-    if (list.length)
+    if (everyone.length) {
       result.push({
         planId: plan.id,
         title: plan.title,
+        city: plan.city,
         endsOn: plan.ends_on,
         people: list,
+        everyone,
       });
+    }
   }
   return result;
 }

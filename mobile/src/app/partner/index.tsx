@@ -23,6 +23,7 @@ import { extrasStore } from '@/preview/plan-extras';
 import {
   offerPriceLabel,
   paidCount,
+  partnerMore,
   partnerScore,
   partnerStore,
   RULE_KEYS,
@@ -73,15 +74,37 @@ export default function PartnerHome() {
 
 // Bookings (PAR-06, PAR-09) ----------------------------------------------------
 
+function KitOrders() {
+  const { planKits } = partnerMore.useSnapshot();
+  if (!planKits.length) return null;
+  return (
+    <>
+      <Text style={styles.section}>Home kits · {planKits.length}</Text>
+      {planKits.map((k) => (
+        <View key={k.id} style={styles.card}>
+          <Text style={styles.title}>{k.kitTitle}</Text>
+          <Text style={styles.meta}>
+            {formatDay(k.date)} · {k.area} · {k.people} people
+          </Text>
+          <Text style={k.returned ? styles.success : styles.meta}>
+            {k.returned ? 'Given back' : `Back by ${formatDay(k.returnBy)}`}
+          </Text>
+        </View>
+      ))}
+    </>
+  );
+}
+
 function BookingsTab() {
   const bookings = useBookings();
+  const kitCount = partnerMore.useSnapshot().planKits.length;
   const now = today();
   const open = bookings.filter((b) => b.status === 'requested').sort((a, b) => a.date.localeCompare(b.date));
   const waiting = bookings.filter((b) => b.status === 'waiting');
   const coming = bookings.filter((b) => b.status === 'confirmed' && b.date >= now);
   const past = bookings.filter((b) => (b.status === 'confirmed' && b.date < now) || b.status === 'noshow');
 
-  if (!bookings.length) {
+  if (!bookings.length && !kitCount) {
     return (
       <Empty title="No bookings yet" body="Publish a group offer in Offers. Requests from student groups show here." />
     );
@@ -92,6 +115,7 @@ function BookingsTab() {
       <Section title="Waiting list" items={waiting} />
       <Section title="Coming" items={coming} />
       <Section title="After the stay" items={past} />
+      <KitOrders />
     </View>
   );
 }
@@ -278,7 +302,52 @@ function OffersTab() {
           </View>
         );
       })}
+      <ExperiencesAndKits />
     </View>
+  );
+}
+
+// STU-06, PAR-04 -----------------------------------------------------------------
+
+function ExperiencesAndKits() {
+  const { experiences, kits } = partnerMore.useSnapshot();
+  return (
+    <>
+      <Text style={styles.section}>Experiences · {experiences.length}</Text>
+      <Text style={styles.meta}>Students who travel on their own join them with other students.</Text>
+      {experiences.map((e) => (
+        <View key={e.id} style={styles.card}>
+          <Text style={styles.title}>{e.title}</Text>
+          <Text style={styles.meta}>
+            {formatPrice(e.priceCents)} per person · {e.duration}
+          </Text>
+          <Text style={styles.strong}>
+            {Object.keys(e.requests).length} {Object.keys(e.requests).length === 1 ? 'request' : 'requests'}
+          </Text>
+        </View>
+      ))}
+      <Button
+        label="New experience"
+        variant="text"
+        onPress={() => router.push({ pathname: '/partner/new-item', params: { kind: 'experience' } })}
+      />
+      <Text style={styles.section}>Home kits · {kits.length}</Text>
+      <Text style={styles.meta}>For plans at home, like board games to rent or an aperitivo box.</Text>
+      {kits.map((k) => (
+        <View key={k.id} style={styles.card}>
+          <Text style={styles.title}>{k.title}</Text>
+          <Text style={styles.meta}>
+            {formatPrice(k.priceCents)} · back within {k.returnDays} {k.returnDays === 1 ? 'day' : 'days'}
+          </Text>
+          <Text style={styles.meta}>{k.included}</Text>
+        </View>
+      ))}
+      <Button
+        label="New home kit"
+        variant="text"
+        onPress={() => router.push({ pathname: '/partner/new-item', params: { kind: 'kit' } })}
+      />
+    </>
   );
 }
 

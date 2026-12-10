@@ -12,19 +12,27 @@ import { TextField } from '@/components/text-field';
 import { Colors, Spacing } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { getMyInterests, sharedInterestsByPlan } from '@/lib/interests';
+import { LANGUAGES } from '@/lib/languages';
 import { listPublishedPlans } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 import { extrasStore } from '@/preview/plan-extras';
+import { ExperienceCards } from '@/components/experience-cards';
 
 /** Plans feed. STU-02 #1: filter the feed by city. ORG-01 #3: search also matches spending styles. */
 export default function PlansFeed() {
   const [city, setCity] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [language, setLanguage] = useState<string | null>(null);
   const extras = extrasStore.useSnapshot().plans;
   const { session } = useSession();
   const me = session?.user.id ?? '';
-  const { data: feed, error, loading, reload } = useLoad(
+  const {
+    data: feed,
+    error,
+    loading,
+    reload,
+  } = useLoad(
     useCallback(async () => {
       const [plans, mine] = await Promise.all([listPublishedPlans(), getMyInterests(me)]);
       // STU-04 #1
@@ -38,13 +46,12 @@ export default function PlansFeed() {
   );
   const data = feed?.plans;
 
-  const cities = useMemo(
-    () => [...new Set((data ?? []).map((plan) => plan.city))].sort(),
-    [data],
-  );
+  const cities = useMemo(() => [...new Set((data ?? []).map((plan) => plan.city))].sort(), [data]);
   const words = search.trim().toLowerCase();
   const plans = (data ?? [])
     .filter((plan) => !city || plan.city === city)
+    // STU-05 #1
+    .filter((plan) => !language || (plan.languages ?? []).includes(language))
     .filter((plan) => {
       if (!words) return true;
       const style = extras[plan.id]?.style;
@@ -74,6 +81,12 @@ export default function PlansFeed() {
             ))}
           </ScrollView>
         ) : null}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Chip label="Any language" selected={!language} onPress={() => setLanguage(null)} />
+          {LANGUAGES.map((name) => (
+            <Chip key={name} label={name} selected={language === name} onPress={() => setLanguage(name)} />
+          ))}
+        </ScrollView>
         {feed && feed.mine.length === 0 ? (
           <View style={styles.notice}>
             <Notice>Add your interests to see plans with people like you.</Notice>
@@ -82,12 +95,18 @@ export default function PlansFeed() {
         ) : null}
         {loading && !data ? <Loading /> : null}
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
-        {data && plans.length === 0 ? (
+        {data && plans.length === 0 && language && !words ? (
+          <View style={styles.notice}>
+            <Empty title={`No plans in ${language} yet`} body="Try another language, or see all plans." />
+            <Button label="Remove the filter" variant="text" onPress={() => setLanguage(null)} />
+          </View>
+        ) : data && plans.length === 0 ? (
           <Empty
             title={words ? 'No plans match your search' : city ? `No plans in ${city} yet` : 'No plans yet'}
             body="When an Organizer publishes a plan, it shows here."
           />
         ) : null}
+        <ExperienceCards />
         <View style={styles.list}>
           {plans.map((plan) => (
             <PlanCard key={plan.id} plan={plan} sharedInterests={feed?.shared.get(plan.id)} />

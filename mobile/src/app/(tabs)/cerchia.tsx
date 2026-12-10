@@ -116,11 +116,17 @@ export default function CerchiaScreen() {
           </>
         ) : null}
 
-        {/* STU-24: keep the people from ended trips */}
+        {/* STU-24: keep the people from ended trips. STU-25: plan something again. */}
         {data?.trips.map((trip) => (
           <View key={trip.planId} style={styles.card}>
-            <Text style={styles.tripTitle}>{`Add people from ${trip.title} to your Cerchia`}</Text>
-            <Text style={Type.body}>The trip is over. Keep in touch with the people you met.</Text>
+            <Text style={styles.tripTitle}>
+              {trip.people.length ? `Add people from ${trip.title} to your Cerchia` : `Who you met on ${trip.title}`}
+            </Text>
+            <Text style={Type.body}>
+              {trip.people.length
+                ? 'The trip is over. Keep in touch with the people you met.'
+                : 'Everyone from this trip is in your Cerchia.'}
+            </Text>
             {trip.people.map((p) => (
               <PersonRow
                 key={p.id}
@@ -133,6 +139,10 @@ export default function CerchiaScreen() {
                 }
               />
             ))}
+            <Button
+              label="Plan something again"
+              onPress={() => router.push({ pathname: '/plan-again', params: { plan: trip.planId } })}
+            />
           </View>
         ))}
 

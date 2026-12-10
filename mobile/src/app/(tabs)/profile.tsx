@@ -13,6 +13,9 @@ import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
+import { ComebackOffers } from '@/components/comeback';
+import { MyRewards } from '@/components/my-rewards';
+import { answered, QUESTIONS } from '@/lib/quiz';
 import { getMyProfile, removeMyPhoto, setMyPhoto, updateMyName, type MyProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -154,7 +157,29 @@ export default function ProfileScreen() {
         saved={profile.interests ?? []}
         onSaved={(interests) => setSaved({ ...profile, interests })}
       />
+      {/* STU-01 */}
+      <View style={styles.card}>
+        <Text style={styles.label}>This or that</Text>
+        <Text style={styles.value}>
+          {answered(profile.this_or_that)
+            ? QUESTIONS.map((q, i) =>
+                profile.this_or_that[i] === 'a' || profile.this_or_that[i] === 'b'
+                  ? q[profile.this_or_that[i] as 'a' | 'b']
+                  : null,
+              )
+                .filter(Boolean)
+                .join(' · ')
+            : 'Answer 5 quick questions to see who on a trip is like you.'}
+        </Text>
+        <Button
+          label={answered(profile.this_or_that) ? 'Answer again' : 'Answer 5 quick questions'}
+          variant="text"
+          onPress={() => router.push('/quiz')}
+        />
+      </View>
       <NeedsEditor />
+      <MyRewards />
+      <ComebackOffers me={userId} />
       <Button label="See the app as a Partner (preview)" variant="text" onPress={() => router.push('/partner')} />
     </Screen>
   );

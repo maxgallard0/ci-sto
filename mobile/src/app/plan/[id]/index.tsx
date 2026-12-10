@@ -22,6 +22,7 @@ import {
   TripHub,
 } from '@/components/plan-preview';
 import { useExtras } from '@/preview/plan-extras';
+import { claimReward, KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
 import { Screen } from '@/components/screen';
 import { SimilarPlans } from '@/components/similar-plans';
 import { ErrorState, Loading } from '@/components/state';
@@ -38,6 +39,7 @@ import {
   type Member,
 } from '@/lib/plans';
 import { countInterests, joinWords, shared } from '@/lib/interests';
+import { answered, groupMatch } from '@/lib/quiz';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
@@ -92,7 +94,7 @@ export default function PlanScreen() {
     );
   }
 
-  const { plan, activities, members, organizer, invites, cerchia, myInterests } = data;
+  const { plan, activities, members, organizer, invites, cerchia, myInterests, myAnswers } = data;
   const isOrganizer = plan.organizer_id === userId;
   const inCerchia = (id: string) => id !== userId && cerchia.has(id);
   // STU-07 #1: people from my Cerchia first.
@@ -121,16 +123,25 @@ export default function PlanScreen() {
   const groupInterests = countInterests([organizer?.interests, ...going.map((m) => m.profile?.interests)]);
   const hasPriceDetails = plan.price_includes.length > 0 || plan.price_excludes.length > 0;
 
-  async function run(action: () => PromiseLike<{ error: { message: string } | null }>) {
+  async function run(action: () => PromiseLike<{ error: { message: string } | null }>, done?: () => string | null) {
     setBusy(true);
     setActionError(null);
     const { error: actionErr } = await action();
     setBusy(false);
     if (actionErr) setActionError(actionErr.message);
+    else if (done) setActionError(done());
     await reload();
   }
 
-  const joinRequest = () => run(() => supabase.from('plan_members').insert({ plan_id: plan.id }));
+  // STU-12 #2: a live reward is saved in my profile when I say "Ci sto".
+  const joinRequest = () =>
+    run(
+      () => supabase.from('plan_members').insert({ plan_id: plan.id }),
+      () => {
+        const reward = claimReward(plan.id, plan.title);
+        return reward ? `Request sent. Your reward is saved in your profile: ${reward}.` : null;
+      },
+    );
   const leave = () => run(() => supabase.from('plan_members').delete().eq('plan_id', plan.id).eq('user_id', userId!));
   const answer = (member: Member, status: 'accepted' | 'declined') =>
     run(() => supabase.from('plan_members').update({ status }).eq('plan_id', plan.id).eq('user_id', member.user_id));
@@ -217,6 +228,46 @@ export default function PlanScreen() {
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
       <SpendStyleBlock planId={plan.id} />
+      {/* STU-01 #3, #4 */}
+      {!isOrganizer && userId ? (
+        answered(myAnswers) ? (
+          (() => {
+            const others = [
+              organizer?.this_or_that,
+              ...going.filter((m) => m.user_id !== userId).map((m) => m.profile?.this_or_that),
+            ];
+            const { matches, top } = groupMatch(myAnswers, others);
+            return (
+              <View style={styles.card}>
+                <Text style={Type.eyebrow}>This or that</Text>
+                <Text style={styles.activityTitle}>
+                  {matches === 0
+                    ? 'No match in this group yet'
+                    : `You match with ${matches} ${matches === 1 ? 'person' : 'people'}`}
+                </Text>
+                {top.length ? (
+                  <Text style={styles.meta}>{top.map(([label, n]) => `${label} · ${n}`).join('   ')}</Text>
+                ) : null}
+              </View>
+            );
+          })()
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.body}>Answer 5 quick questions to see your match</Text>
+            <Button label="Start" variant="text" onPress={() => router.push('/quiz')} />
+          </View>
+        )
+      ) : null}
+      <RewardBanner planId={plan.id} isOrganizer={isOrganizer} />
+      {/* STU-05 #2 */}
+      {plan.languages?.length ? (
+        <View style={styles.row}>
+          <Text style={styles.meta}>The group speaks</Text>
+          {plan.languages.map((l) => (
+            <Badge key={l} label={l} tone="soft" />
+          ))}
+        </View>
+      ) : null}
 
       {actionError ? <Notice>{actionError}</Notice> : null}
       {closedToMe && !mine ? (
@@ -284,6 +335,7 @@ export default function PlanScreen() {
       </Pressable>
 
       {plan.description ? <Text style={styles.body}>{plan.description}</Text> : null}
+      {!mine && !isOrganizer ? <SaveEntry planId={plan.id} priceCents={plan.price_cents} /> : null}
 
       {mine?.status === 'declined' && userId ? <SimilarPlans plan={plan} me={userId} /> : null}
       <Decisions planId={plan.id} />
@@ -339,6 +391,32 @@ export default function PlanScreen() {
           }
         />
       ) : null}
+
+      {canChat ? <KitCards planId={plan.id} isOrganizer={isOrganizer} /> : null}
+      {canChat ? <TripDays planId={plan.id} startsOn={plan.starts_on} endsOn={plan.ends_on} /> : null}
+
+      {/* STU-11 */}
+      <VibeBlock
+        planId={plan.id}
+        people={[
+          ...(organizer
+            ? [
+                {
+                  id: plan.organizer_id,
+                  name: organizer.full_name,
+                  photo: organizer.avatar_url,
+                  interests: organizer.interests,
+                },
+              ]
+            : []),
+          ...going.map((m) => ({
+            id: m.user_id,
+            name: m.profile?.full_name ?? null,
+            photo: m.profile?.avatar_url ?? null,
+            interests: m.profile?.interests,
+          })),
+        ]}
+      />
 
       {/* STU-07: who is going */}
       <Text style={styles.section}>

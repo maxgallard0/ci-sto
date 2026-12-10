@@ -302,3 +302,60 @@ export function useBookings(): Booking[] {
     return { ...b, members: b.members.map((m) => ({ ...m, paid: m.paid || Boolean(paid?.[m.id]) })) };
   });
 }
+
+// Phase 4A ---------------------------------------------------------------------
+
+/** STU-06: a local experience run by a Partner. */
+export type Experience = {
+  id: string;
+  title: string;
+  priceCents: number;
+  duration: string;
+  included: string;
+  /** Students who said "Ci sto", by id. */
+  requests: Record<string, string>;
+  reviews: { byId: string; byName: string; score: number; text: string }[];
+  createdAt: string;
+};
+
+/** PAR-04: a kit for plans at home. */
+export type HomeKit = { id: string; title: string; included: string; priceCents: number; returnDays: number };
+export type PlanKit = {
+  id: string;
+  kitId: string;
+  kitTitle: string;
+  planId: string;
+  planTitle: string;
+  area: string;
+  date: string;
+  people: number;
+  returnBy: string;
+  returned: boolean;
+};
+
+/** PAR-16: a "Come back" offer to students who came. */
+export type Comeback = {
+  id: string;
+  bookingId: string;
+  text: string;
+  validUntil: string;
+  to: { id: string; name: string }[];
+  createdAt: string;
+};
+
+type MoreState = {
+  experiences: Experience[];
+  kits: HomeKit[];
+  planKits: PlanKit[];
+  comebacks: Comeback[];
+  /** PAR-16 #3: Students who turned offers off. */
+  noOffers: Record<string, true>;
+};
+
+export const partnerMore = createPreviewStore<MoreState>({
+  experiences: [],
+  kits: [],
+  planKits: [],
+  comebacks: [],
+  noOffers: {},
+});

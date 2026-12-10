@@ -7,9 +7,10 @@ export type MyProfile = {
   university: string | null;
   avatar_url: string | null;
   interests: string[];
+  this_or_that: string[];
 };
 
-const FIELDS = 'full_name, university, avatar_url, interests';
+const FIELDS = 'full_name, university, avatar_url, interests, this_or_that';
 const BUCKET = 'avatars';
 
 export async function getMyProfile(userId: string) {

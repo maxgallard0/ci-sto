@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
+import { ComebackForm } from '@/components/comeback';
 import { StatusBadge } from '@/components/partner-booking';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -259,6 +260,7 @@ export default function BookingScreen() {
               <Button label="Save rating" onPress={saveRating} />
             </View>
           )}
+          <ComebackForm booking={booking} />
           <Button
             label="The group did not show up"
             variant="text"

@@ -6,6 +6,7 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
+import { PlaceExtras } from '@/components/place-extras';
 import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
@@ -169,7 +170,12 @@ export default function TipsScreen() {
           {p.where ? <Text style={styles.meta}>{p.where}</Text> : null}
           {p.note ? <Text style={styles.body}>{p.note}</Text> : null}
           <Text style={styles.meta}>Added by {p.byName}</Text>
-          <Button label="Directions" variant="text" onPress={() => Linking.openURL(mapsUrl(p.name, p.where || plan.city))} />
+          <Button
+            label="Directions"
+            variant="text"
+            onPress={() => Linking.openURL(mapsUrl(p.name, p.where || plan.city))}
+          />
+          <PlaceExtras placeId={p.id} isOrganizer={isOrganizer} />
         </View>
       ))}
       {isOrganizer && !adding ? <Button label="Add a place" variant="text" onPress={() => setAdding('place')} /> : null}
@@ -192,13 +198,19 @@ export default function TipsScreen() {
               {t.where ? ` · ${t.where}` : ''}
             </Text>
             <View style={styles.row}>
-              <Button label="Directions" variant="text" onPress={() => Linking.openURL(mapsUrl(t.name, t.where || plan.city))} />
+              <Button
+                label="Directions"
+                variant="text"
+                onPress={() => Linking.openURL(mapsUrl(t.name, t.where || plan.city))}
+              />
               {isOrganizer ? (
                 <Button
                   label={inPlan ? 'In the plan' : 'Add to the plan'}
                   variant="text"
                   disabled={inPlan}
-                  onPress={() => addPlace({ name: t.name, where: t.where, note: `Recommended by ${t.byName}`, tipId: t.id })}
+                  onPress={() =>
+                    addPlace({ name: t.name, where: t.where, note: `Recommended by ${t.byName}`, tipId: t.id })
+                  }
                 />
               ) : null}
             </View>

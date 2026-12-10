@@ -293,6 +293,18 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
         onPress={() => open('/plan/[id]/deposit')}
       />
       <ToolRow
+        icon="cube-outline"
+        title="Add a home kit"
+        detail="Board games or an aperitivo box for a plan at home"
+        onPress={() => router.push({ pathname: '/plan/[id]/kit', params: { id: plan.id } })}
+      />
+      <ToolRow
+        icon="gift-outline"
+        title="Reward for joining now"
+        detail="A time-limited reward for saying Ci sto"
+        onPress={() => router.push({ pathname: '/plan/[id]/reward', params: { id: plan.id } })}
+      />
+      <ToolRow
         icon="storefront-outline"
         title="Book a Partner"
         detail={booking ? BOOKING_WORDS[booking.status] : 'A place for the group, with a group price'}
@@ -415,6 +427,7 @@ export function PartnerOffers({ planId, goingCount }: { planId: string; goingCou
 // Trip hub: the shared tools for everyone in the plan -----------------------
 
 type HubPath =
+  | '/plan/[id]/routes'
   | '/plan/[id]/polls'
   | '/plan/[id]/tips'
   | '/plan/[id]/costs'
@@ -446,6 +459,12 @@ export function TripHub({ planId, isOrganizer }: { planId: string; isOrganizer: 
         title="Tips and places"
         detail={places ? `${places} ${places === 1 ? 'place' : 'places'} in the plan` : 'From your Cerchia and locals'}
         onPress={() => open('/plan/[id]/tips')}
+      />
+      <ToolRow
+        icon="walk-outline"
+        title="Routes"
+        detail="Walk a theme, like brutalist buildings"
+        onPress={() => open('/plan/[id]/routes')}
       />
       <ToolRow
         icon="receipt-outline"

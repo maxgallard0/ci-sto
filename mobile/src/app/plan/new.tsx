@@ -8,7 +8,9 @@ import { DateField } from '@/components/date-field';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
+import { Colors, Fonts } from '@/constants/theme';
 import { Type } from '@/constants/typography';
+import { LANGUAGES, MAX_LANGUAGES } from '@/lib/languages';
 import { formatDateRange, parseIsoDate, today, toList } from '@/lib/plans';
 import { supabase } from '@/lib/supabase';
 import { exampleStillIn, newId, updateExtras, type PlanChange } from '@/preview/plan-extras';
@@ -63,11 +65,14 @@ export default function PlanForm() {
   const [excludes, setExcludes] = useState('');
   const [capacity, setCapacity] = useState('');
   const [description, setDescription] = useState('');
+  const [languages, setLanguages] = useState<string[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // What the plan was before this edit, for ORG-19.
-  const [original, setOriginal] = useState<{ status: string; city: string; starts_on: string; ends_on: string } | null>(null);
+  const [original, setOriginal] = useState<{ status: string; city: string; starts_on: string; ends_on: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -89,6 +94,7 @@ export default function PlanForm() {
         setExcludes((data.price_excludes ?? []).join('\n'));
         setCapacity(data.capacity ? String(data.capacity) : '');
         setDescription(data.description ?? '');
+        setLanguages(data.languages ?? []);
       });
   }, [id]);
 
@@ -122,6 +128,7 @@ export default function PlanForm() {
       price_excludes: toList(excludes),
       capacity: capacity.trim() ? Number(capacity.trim()) : null,
       description: description.trim() || null,
+      languages,
     };
     const result = editing
       ? await supabase.from('plans').update(values).eq('id', id!).select('id').single()
@@ -148,8 +155,22 @@ export default function PlanForm() {
         <Chip label="Trip" selected={kind === 'trip'} onPress={() => setKind('trip')} />
         <Chip label="Event" selected={kind === 'event'} onPress={() => setKind('event')} />
       </View>
-      <TextField label="TITLE" value={title} onChangeText={setTitle} placeholder="Ski weekend in Bormio" maxLength={80} error={errors.title} />
-      <TextField label="CITY" value={city} onChangeText={setCity} placeholder="Bormio" maxLength={60} error={errors.city} />
+      <TextField
+        label="TITLE"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Ski weekend in Bormio"
+        maxLength={80}
+        error={errors.title}
+      />
+      <TextField
+        label="CITY"
+        value={city}
+        onChangeText={setCity}
+        placeholder="Bormio"
+        maxLength={60}
+        error={errors.city}
+      />
       <View style={styles.row}>
         <View style={styles.half}>
           <DateField
@@ -206,6 +227,26 @@ export default function PlanForm() {
         keyboardType="number-pad"
         error={errors.capacity}
       />
+      {/* STU-05 */}
+      <Text style={styles.label}>LANGUAGES THE GROUP SPEAKS (OPTIONAL)</Text>
+      <View style={styles.chips}>
+        {LANGUAGES.map((l) => (
+          <Chip
+            key={l}
+            label={l}
+            selected={languages.includes(l)}
+            onPress={() =>
+              setLanguages(
+                languages.includes(l)
+                  ? languages.filter((x) => x !== l)
+                  : languages.length < MAX_LANGUAGES
+                    ? [...languages, l]
+                    : languages,
+              )
+            }
+          />
+        ))}
+      </View>
       <TextField
         label="DESCRIPTION"
         value={description}
@@ -220,6 +261,8 @@ export default function PlanForm() {
 }
 
 const styles = StyleSheet.create({
+  label: { fontFamily: Fonts.bodyExtraBold, fontSize: 13, color: Colors.muted, letterSpacing: 0.3 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
   half: { flex: 1 },
   multiline: { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' },
