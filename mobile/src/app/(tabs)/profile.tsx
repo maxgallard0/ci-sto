@@ -1,87 +1,159 @@
-import { useEffect, useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
+import { getMyProfile, removeMyPhoto, setMyPhoto, updateMyName, type MyProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { useLoad } from '@/lib/use-load';
 
-type Profile = { full_name: string | null; university: string | null };
-
-/** Profile: shows the account and lets the Student set their name. */
+/** Profile: the Student's photo, name, email and university. */
 export default function ProfileScreen() {
   const { session } = useSession();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [name, setName] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const userId = session?.user.id;
-
-  useEffect(() => {
-    if (!userId) return;
-    supabase
-      .from('profiles')
-      .select('full_name, university')
-      .eq('id', userId)
-      .single()
-      .then(({ data }) => {
-        setProfile(data);
-        setName(data?.full_name ?? '');
-      });
-  }, [userId]);
+  const userId = session?.user.id ?? '';
+  const { data, error, loading, reload } = useLoad(useCallback(() => getMyProfile(userId), [userId]));
+  // The latest saved profile, after an edit on this screen.
+  const [saved, setSaved] = useState<MyProfile | null>(null);
+  const profile = saved ?? data;
+  // null means "not edited yet": the field shows the saved name.
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const name = draftName ?? profile?.full_name ?? '';
+  const [busy, setBusy] = useState<'name' | 'photo' | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   async function saveName() {
-    if (!userId) return;
-    setSaving(true);
-    setError(null);
-    const { data, error: updateError } = await supabase
-      .from('profiles')
-      .update({ full_name: name.trim() })
-      .eq('id', userId)
-      .select('full_name, university')
-      .single();
-    setSaving(false);
-    if (updateError) setError('Could not save your name. Try again.');
-    else setProfile(data);
+    setBusy('name');
+    setNameError(null);
+    setMessage(null);
+    try {
+      setSaved(await updateMyName(userId, name.trim()));
+      setDraftName(null);
+      setMessage('Name saved.');
+    } catch {
+      setNameError('Could not save your name. Try again.');
+    } finally {
+      setBusy(null);
+    }
   }
+
+  async function pickPhoto() {
+    setMessage(null);
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setMessage('Allow Ci sto to use your photos in the phone settings to add a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.6,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    setBusy('photo');
+    try {
+      setSaved(await setMyPhoto(userId, result.assets[0], profile?.avatar_url ?? null));
+      setMessage('Photo saved.');
+    } catch (e) {
+      setMessage(
+        e instanceof Error && e.message === 'too-big'
+          ? 'This photo is too big. Choose one under 2 MB.'
+          : 'Could not save the photo. Try again.',
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deletePhoto() {
+    setBusy('photo');
+    setMessage(null);
+    try {
+      setSaved(await removeMyPhoto(userId, profile?.avatar_url ?? null));
+      setMessage('Photo removed.');
+    } catch {
+      setMessage('Could not remove the photo. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loading && !profile)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
+  if (error || !profile)
+    return (
+      <Screen>
+        <ErrorState message={error ?? 'Could not load your profile.'} onRetry={reload} />
+      </Screen>
+    );
 
   return (
     <Screen footer={<Button label="Sign out" variant="text" onPress={() => supabase.auth.signOut()} />}>
-      <Text style={Type.eyebrow}>You&apos;re in</Text>
-      <Text style={Type.title}>
-        {profile?.full_name ? `Ciao, ${profile.full_name}` : 'Welcome to Ci sto'}
-      </Text>
-      <View style={styles.card}>
-        <Text style={styles.label}>Email</Text>
-        <Text style={styles.value}>{session?.user.email}</Text>
-        <Text style={styles.label}>University</Text>
-        <Text style={styles.value}>{profile?.university ?? '…'}</Text>
+      <Text style={Type.title}>Profile</Text>
+      <View style={styles.photoRow}>
+        <Avatar id={userId} name={profile.full_name} photo={profile.avatar_url} size={96} />
+        <View style={styles.photoActions}>
+          <Button
+            label={profile.avatar_url ? 'Change photo' : 'Add a photo'}
+            variant="secondary"
+            onPress={pickPhoto}
+            loading={busy === 'photo'}
+            disabled={busy !== null}
+          />
+          {profile.avatar_url ? (
+            <Button label="Remove photo" variant="text" onPress={deletePhoto} disabled={busy !== null} />
+          ) : (
+            <Text style={styles.hint}>A real photo helps people in a plan recognise you.</Text>
+          )}
+        </View>
       </View>
+      {message ? <Notice>{message}</Notice> : null}
       <TextField
         label="YOUR NAME"
         value={name}
-        onChangeText={setName}
+        onChangeText={setDraftName}
         placeholder="First and last name"
         autoComplete="name"
         textContentType="name"
         maxLength={80}
-        error={error}
+        error={nameError}
       />
       <Button
-        label="Save"
+        label="Save name"
+        variant="secondary"
         onPress={saveName}
-        loading={saving}
-        disabled={name.trim().length === 0 || name.trim() === profile?.full_name}
+        loading={busy === 'name'}
+        disabled={busy !== null || name.trim().length === 0 || name.trim() === profile.full_name}
       />
+      <View style={styles.card}>
+        <Text style={styles.label}>Email</Text>
+        <Text style={styles.value}>{session?.user.email}</Text>
+        <View style={styles.divider} />
+        <Text style={styles.label}>University</Text>
+        <Text style={styles.value}>{profile.university ?? 'Not set'}</Text>
+        <Text style={styles.hint}>It comes from your university email.</Text>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  photoActions: { flex: 1, gap: 6, alignItems: 'flex-start' },
+  hint: { fontFamily: Fonts.body, fontSize: 13, color: Colors.muted },
   card: {
     backgroundColor: Colors.white,
     borderRadius: Radius.md,
@@ -90,6 +162,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4,
   },
-  label: { fontFamily: Fonts.body, fontSize: 12, color: Colors.muted, marginTop: 6 },
+  divider: { height: 1, backgroundColor: Colors.line, marginVertical: 8 },
+  label: { fontFamily: Fonts.body, fontSize: 12, color: Colors.muted },
   value: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.ink },
 });

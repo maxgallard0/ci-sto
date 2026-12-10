@@ -8,10 +8,13 @@ import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { formatMessageTime, listMyChats } from '@/lib/chat';
 import { formatDateRange } from '@/lib/plans';
+import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 
 /** One chat per plan I organize or joined. */
 export default function ChatsScreen() {
+  const { session } = useSession();
+  const me = session?.user.id;
   const { data, error, loading, reload } = useLoad(useCallback(() => listMyChats(), []));
 
   return (
@@ -42,7 +45,7 @@ export default function ChatsScreen() {
               {chat.last_body
                 ? chat.last_kind === 'system'
                   ? chat.last_body
-                  : `${chat.last_author ?? 'Someone'}: ${chat.last_body}`
+                  : `${chat.last_user_id === me ? 'You' : (chat.last_author ?? 'Someone')}: ${chat.last_body}`
                 : 'No messages yet'}
             </Text>
           </Pressable>

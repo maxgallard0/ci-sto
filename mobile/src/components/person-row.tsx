@@ -9,12 +9,14 @@ import { Colors, Fonts } from '@/constants/theme';
 export function PersonRow({
   id,
   name,
+  photo,
   detail,
   badge,
   action,
 }: {
   id: string;
   name: string | null | undefined;
+  photo?: string | null;
   detail?: string | null;
   badge?: ReactNode;
   action?: ReactNode;
@@ -25,7 +27,7 @@ export function PersonRow({
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/person/[id]', params: { id } })}
         style={styles.person}>
-        <Avatar id={id} name={name} />
+        <Avatar id={id} name={name} photo={photo} />
         <View style={styles.text}>
           <View style={styles.nameRow}>
             <Text style={styles.name} numberOfLines={1}>

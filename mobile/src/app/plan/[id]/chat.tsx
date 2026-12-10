@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
+import { Avatar } from '@/components/avatar';
+import { BackButton } from '@/components/back-button';
 import { Notice } from '@/components/notice';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -42,21 +43,22 @@ export default function PlanChat() {
         listMessages(id),
         supabase
           .from('plan_members')
-          .select('user_id, profile:profiles(full_name)')
+          .select('user_id, profile:profiles(full_name, avatar_url)')
           .eq('plan_id', id)
           .eq('status', 'accepted'),
       ]);
       if (plan.error) throw plan.error;
-      const names = new Map<string, string>();
-      for (const m of (members.data ?? []) as unknown as { user_id: string; profile: { full_name: string | null } | null }[]) {
-        names.set(m.user_id, m.profile?.full_name ?? 'New member');
+      const people = new Map<string, { name: string; photo: string | null }>();
+      type Row = { user_id: string; profile: { full_name: string | null; avatar_url: string | null } | null };
+      for (const m of (members.data ?? []) as unknown as Row[]) {
+        people.set(m.user_id, { name: m.profile?.full_name ?? 'New member', photo: m.profile?.avatar_url ?? null });
       }
       const orgId = plan.data.organizer_id as string;
-      if (orgId && !names.has(orgId)) {
-        const { data: orgProfile } = await supabase.from('profiles').select('full_name').eq('id', orgId).single();
-        names.set(orgId, orgProfile?.full_name ?? 'Organizer');
+      if (orgId && !people.has(orgId)) {
+        const { data: org } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', orgId).single();
+        people.set(orgId, { name: org?.full_name ?? 'Organizer', photo: org?.avatar_url ?? null });
       }
-      return { title: plan.data.title as string, organizerId: orgId, messages, names };
+      return { title: plan.data.title as string, organizerId: orgId, messages, people };
     }, [id]),
   );
   // Messages that arrived or were sent after the last load.
@@ -103,7 +105,7 @@ export default function PlanChat() {
   if (error || !data) {
     return (
       <SafeAreaView style={styles.safe}>
-        <Button label="Back" variant="text" onPress={() => goBack(id)} />
+        <BackButton onPress={() => goBack(id)} />
         <ErrorState message="You can see this chat only if you joined the plan." onRetry={reload} />
       </SafeAreaView>
     );
@@ -112,7 +114,7 @@ export default function PlanChat() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
       <View style={styles.header}>
-        <Button label="Back" variant="text" onPress={() => goBack(id)} />
+        <BackButton onPress={() => goBack(id)} />
         <Text style={styles.title} numberOfLines={1}>
           {data.title}
         </Text>
@@ -137,10 +139,12 @@ export default function PlanChat() {
               );
             }
             const mine = item.user_id === me;
-            const author = item.user_id ? data.names.get(item.user_id) ?? 'Former member' : 'Former member';
+            const person = item.user_id ? data.people.get(item.user_id) : undefined;
+            const author = person?.name ?? 'Former member';
             const isOrganizer = item.user_id === data.organizerId;
             return (
               <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+                {!mine ? <Avatar id={item.user_id ?? 'former'} name={author} photo={person?.photo} size={32} /> : null}
                 <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
                   {!mine ? (
                     <Text style={styles.author}>
@@ -192,8 +196,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 10,
     paddingHorizontal: Spacing.chat,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: Colors.line,
   },
@@ -209,9 +214,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   systemText: { fontFamily: Fonts.bodyBold, fontSize: 13, color: Colors.blueDark },
-  bubbleRow: { flexDirection: 'row' },
+  bubbleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubbleRowMine: { justifyContent: 'flex-end' },
-  bubble: { maxWidth: '80%', borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
+  bubble: { maxWidth: 260, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12, gap: 2 },
   mine: { backgroundColor: Colors.blue, borderBottomRightRadius: 6 },
   theirs: { backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.line, borderBottomLeftRadius: 6 },
   author: { fontFamily: Fonts.bodyExtraBold, fontSize: 12, color: Colors.muted },
@@ -242,7 +247,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     paddingBottom: 11,
     fontFamily: Fonts.body,
-    fontSize: 15,
+    fontSize: 16,
     color: Colors.ink,
   },
   send: {

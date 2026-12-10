@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -45,7 +46,7 @@ export default function VerifyScreen() {
           disabled={code.trim().length < 6}
         />
       }>
-      <Button label="Back" variant="text" onPress={() => router.back()} />
+      <BackButton onPress={() => router.back()} />
       <Text style={Type.title}>Check your email</Text>
       <Text style={Type.body}>We sent a code to {email}.</Text>
       <TextField

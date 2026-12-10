@@ -38,14 +38,14 @@ export type Invite = {
   user_id: string;
   response: 'pending' | 'declined';
   reminded_at: string | null;
-  profile: { full_name: string | null; university: string | null } | null;
+  profile: { full_name: string | null; university: string | null; avatar_url: string | null } | null;
 };
 
 export type Member = {
   user_id: string;
   status: MemberStatus;
   created_at: string;
-  profile: { full_name: string | null; university: string | null } | null;
+  profile: { full_name: string | null; university: string | null; avatar_url: string | null } | null;
 };
 
 const CARD_FIELDS =
@@ -116,7 +116,7 @@ export async function getPlan(id: string) {
       .order('starts_at', { nullsFirst: true }),
     supabase
       .from('plan_members')
-      .select('user_id, status, created_at, profile:profiles(full_name, university)')
+      .select('user_id, status, created_at, profile:profiles(full_name, university, avatar_url)')
       .eq('plan_id', id)
       .order('created_at'),
   ]);
@@ -125,10 +125,10 @@ export async function getPlan(id: string) {
   if (members.error) throw members.error;
 
   const [organizer, invites, links] = await Promise.all([
-    supabase.from('profiles').select('full_name, university').eq('id', plan.data.organizer_id).single(),
+    supabase.from('profiles').select('full_name, university, avatar_url').eq('id', plan.data.organizer_id).single(),
     supabase
       .from('plan_invites')
-      .select('user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university)')
+      .select('user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university, avatar_url)')
       .eq('plan_id', id)
       .order('created_at'),
     supabase.from('cerchia_links').select('requester_id, addressee_id').eq('status', 'accepted'),

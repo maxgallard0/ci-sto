@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -54,7 +55,7 @@ export default function SignInScreen() {
           disabled={!isSupabaseConfigured || email.trim().length === 0}
         />
       }>
-      <Button label="Back" variant="text" onPress={() => router.back()} />
+      <BackButton onPress={() => router.back()} />
       <Text style={Type.title}>Sign in with your university email</Text>
       <Text style={Type.body}>We send you a code. No password needed.</Text>
       {!isSupabaseConfigured ? (

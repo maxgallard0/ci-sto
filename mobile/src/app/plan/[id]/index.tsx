@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { CiStoButton } from '@/components/ci-sto-button';
 import { Notice } from '@/components/notice';
@@ -68,7 +69,7 @@ export default function PlanScreen() {
   if (error || !data) {
     return (
       <Screen>
-        <Button label="Back" variant="text" onPress={goBack} />
+        <BackButton onPress={goBack} />
         <ErrorState message={error ?? 'This plan is not available.'} onRetry={reload} />
       </Screen>
     );
@@ -174,7 +175,7 @@ export default function PlanScreen() {
 
   return (
     <Screen footer={footer}>
-      <Button label="Back" variant="text" onPress={goBack} />
+      <BackButton onPress={goBack} />
       <View style={styles.row}>
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft: only you can see it" tone="soft" /> : null}
@@ -279,6 +280,7 @@ export default function PlanScreen() {
       <PersonRow
         id={plan.organizer_id}
         name={organizer?.full_name ?? 'Organizer'}
+        photo={organizer?.avatar_url}
         detail={`Organizer${organizer?.university ? ` · ${organizer.university}` : ''}`}
         badge={inCerchia(plan.organizer_id) ? <Badge label="Cerchia" tone="lime" /> : null}
       />
@@ -291,6 +293,7 @@ export default function PlanScreen() {
           key={member.user_id}
           id={member.user_id}
           name={member.user_id === userId ? 'You' : member.profile?.full_name}
+          photo={member.profile?.avatar_url}
           detail={member.profile?.university}
           badge={inCerchia(member.user_id) ? <Badge label="Cerchia" tone="lime" /> : null}
         />
@@ -306,6 +309,7 @@ export default function PlanScreen() {
               <PersonRow
                 id={member.user_id}
                 name={member.profile?.full_name}
+                photo={member.profile?.avatar_url}
                 detail={member.profile?.university}
                 badge={inCerchia(member.user_id) ? <Badge label="Cerchia" tone="lime" /> : null}
               />
@@ -330,11 +334,11 @@ export default function PlanScreen() {
             <>
               <Text style={styles.listTitle}>In · {invitedIn.length}</Text>
               {invitedIn.map((i) => (
-                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} />
+                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} photo={i.profile?.avatar_url} />
               ))}
               <Text style={styles.listTitle}>Not going · {invitedNo.length}</Text>
               {invitedNo.map((i) => (
-                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} />
+                <PersonRow key={i.user_id} id={i.user_id} name={i.profile?.full_name} photo={i.profile?.avatar_url} />
               ))}
               <Text style={styles.listTitle}>No answer yet · {invitedWaiting.length}</Text>
               {invitedWaiting.map((i) => (
@@ -342,6 +346,7 @@ export default function PlanScreen() {
                   key={i.user_id}
                   id={i.user_id}
                   name={i.profile?.full_name}
+                  photo={i.profile?.avatar_url}
                   detail={i.reminded_at ? 'Reminder sent' : null}
                   action={
                     i.reminded_at ? null : <Button label="Remind" variant="text" onPress={() => remind(i)} disabled={busy} />

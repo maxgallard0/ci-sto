@@ -28,6 +28,7 @@ export const Fonts = {
   display: 'BricolageGrotesque_800ExtraBold',
   displaySemi: 'BricolageGrotesque_600SemiBold',
   body: 'Figtree_400Regular',
+  bodySemi: 'Figtree_600SemiBold',
   bodyBold: 'Figtree_700Bold',
   bodyExtraBold: 'Figtree_800ExtraBold',
 } as const;

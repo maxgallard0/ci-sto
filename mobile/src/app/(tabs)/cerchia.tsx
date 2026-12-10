@@ -98,7 +98,7 @@ export default function CerchiaScreen() {
             <Text style={styles.section}>Requests · {state.incoming.length}</Text>
             {state.incoming.map((p) => (
               <View key={p.id} style={styles.card}>
-                <PersonRow id={p.id} name={p.full_name} detail={p.university} />
+                <PersonRow id={p.id} name={p.full_name} photo={p.avatar_url} detail={p.university} />
                 <View style={styles.row}>
                   <Button label="Accept" onPress={() => act(() => acceptCerchia(p.id, me), 'Added to your Cerchia.')} />
                   <Button label="Decline" variant="text" onPress={() => act(() => removeCerchia(p.id, me), 'Request declined.')} />
@@ -155,6 +155,7 @@ export default function CerchiaScreen() {
                   key={p.id}
                   id={p.id}
                   name={p.full_name}
+                  photo={p.avatar_url}
                   detail={p.university}
                   action={
                     <Button
@@ -176,7 +177,7 @@ export default function CerchiaScreen() {
             {state.members.length === 0 ? (
               <Empty title="Your Cerchia is empty" body="Add people from a plan, by name or with a code." />
             ) : (
-              state.members.map((p) => <PersonRow key={p.id} id={p.id} name={p.full_name} detail={p.university} />)
+              state.members.map((p) => <PersonRow key={p.id} id={p.id} name={p.full_name} photo={p.avatar_url} detail={p.university} />)
             )}
             {state.outgoing.length ? (
               <>
@@ -186,6 +187,7 @@ export default function CerchiaScreen() {
                     key={p.id}
                     id={p.id}
                     name={p.full_name}
+                    photo={p.avatar_url}
                     detail="Request sent"
                     action={<Button label="Cancel" variant="text" onPress={() => act(() => removeCerchia(p.id, me), 'Request cancelled.')} />}
                   />

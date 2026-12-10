@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     paddingHorizontal: 14,
     fontFamily: Fonts.body,
-    fontSize: 15,
+    fontSize: 16,
     color: Colors.ink,
   },
   inputError: { borderColor: Colors.ciStoRed },

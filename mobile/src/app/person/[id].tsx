@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Badge } from '@/components/badge';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -28,7 +29,7 @@ export default function PersonScreen() {
   const { data, error, loading, reload } = useLoad(
     useCallback(async () => {
       const [profile, cerchia] = await Promise.all([
-        supabase.from('profiles').select('id, full_name, university, interests').eq('id', id).single(),
+        supabase.from('profiles').select('id, full_name, university, interests, avatar_url').eq('id', id).single(),
         loadCerchia(me),
       ]);
       if (profile.error) throw profile.error;
@@ -60,7 +61,7 @@ export default function PersonScreen() {
   if (error || !data) {
     return (
       <Screen>
-        <Button label="Back" variant="text" onPress={goBack} />
+        <BackButton onPress={goBack} />
         <ErrorState message={error ?? 'This profile is not available.'} onRetry={reload} />
       </Screen>
     );
@@ -79,9 +80,9 @@ export default function PersonScreen() {
 
   return (
     <Screen footer={footer}>
-      <Button label="Back" variant="text" onPress={goBack} />
+      <BackButton onPress={goBack} />
       <View style={styles.head}>
-        <Avatar id={id} name={profile.full_name} size={72} />
+        <Avatar id={id} name={profile.full_name} photo={profile.avatar_url} size={72} />
         <Text style={Type.title}>{profile.full_name ?? 'New member'}</Text>
         {profile.university ? <Text style={styles.meta}>{profile.university}</Text> : null}
         {relation === 'cerchia' ? <Badge label="In your Cerchia" tone="lime" /> : null}

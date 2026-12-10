@@ -17,6 +17,7 @@ export type ChatSummary = {
   last_body: string | null;
   last_kind: 'text' | 'system' | null;
   last_author: string | null;
+  last_user_id: string | null;
   last_at: string | null;
 };
 

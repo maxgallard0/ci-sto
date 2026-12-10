@@ -31,6 +31,8 @@ Before you open a pull request, run `npm run typecheck` and `npm run lint`.
 | `src/lib/cerchia.ts` | Cerchia: requests, codes and search. |
 | `src/lib/chat.ts` | Plan chat: messages, live updates and the list of chats. |
 | `src/lib/plans.ts` | Plan queries and formatting (dates, prices). |
+| `src/lib/profile.ts` | My profile: name and photo. Photos are in the Storage bucket `avatars`. |
+| `src/preview/` | Example data for screens that are not connected to Supabase yet. Those screens show a "Preview" badge (`PreviewBanner`). |
 | `supabase/migrations/` | Database changes in SQL: tables, Row Level Security and triggers. |
 | `app.json` | App name, bundle ID, icons and plugins. |
 | `eas.json` | Build profiles for EAS: `development`, `preview` and `production`. |

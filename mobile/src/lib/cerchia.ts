@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-export type Person = { id: string; full_name: string | null; university: string | null };
+export type Person = { id: string; full_name: string | null; university: string | null; avatar_url: string | null };
 
 export type CerchiaState = {
   members: Person[];
@@ -11,7 +11,7 @@ export type CerchiaState = {
 /** Relation of the signed-in user to another person. */
 export type Relation = 'none' | 'sent' | 'received' | 'cerchia';
 
-const PERSON = 'id, full_name, university';
+const PERSON = 'id, full_name, university, avatar_url';
 
 export async function loadCerchia(me: string): Promise<CerchiaState> {
   const { data: links, error } = await supabase
@@ -30,7 +30,7 @@ export async function loadCerchia(me: string): Promise<CerchiaState> {
   const state: CerchiaState = { members: [], incoming: [], outgoing: [] };
   for (const link of links ?? []) {
     const otherId = link.requester_id === me ? link.addressee_id : link.requester_id;
-    const person = people.get(otherId) ?? { id: otherId, full_name: null, university: null };
+    const person = people.get(otherId) ?? { id: otherId, full_name: null, university: null, avatar_url: null };
     if (link.status === 'accepted') state.members.push(person);
     else if (link.addressee_id === me) state.incoming.push(person);
     else state.outgoing.push(person);

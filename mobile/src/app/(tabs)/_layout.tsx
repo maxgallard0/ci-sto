@@ -1,17 +1,30 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { StyleSheet, Text, View, type ColorValue } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+/** Active tab: lime fill with an ink outline, so the icon stays visible on white. */
 function icon(name: IconName, active: IconName) {
   function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
-    return <Ionicons name={focused ? active : name} size={24} color={color as string} />;
+    if (!focused) return <Ionicons name={name} size={24} color={color as string} />;
+    return (
+      <View style={styles.icon}>
+        <Ionicons name={active} size={24} color={Colors.lime} style={StyleSheet.absoluteFill} />
+        <Ionicons name={name} size={24} color={Colors.ink} />
+      </View>
+    );
   }
   return TabIcon;
 }
+
+const styles = StyleSheet.create({
+  icon: { width: 24, height: 24 },
+  label: { fontFamily: Fonts.bodySemi, fontSize: 11 },
+  labelActive: { fontFamily: Fonts.bodyExtraBold },
+});
 
 export default function TabsLayout() {
   return (
@@ -19,9 +32,11 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: Colors.ink,
+        tabBarLabel: ({ focused, color, children }) => (
+          <Text style={[styles.label, { color: color as string }, focused && styles.labelActive]}>{children}</Text>
+        ),
         tabBarInactiveTintColor: Colors.muted,
         tabBarStyle: { backgroundColor: Colors.white, borderTopColor: Colors.line },
-        tabBarLabelStyle: { fontFamily: Fonts.bodyBold, fontSize: 11 },
         sceneStyle: { backgroundColor: Colors.cream },
       }}>
       <Tabs.Screen

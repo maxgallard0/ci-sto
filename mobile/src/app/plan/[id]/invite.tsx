@@ -86,7 +86,7 @@ export default function InviteScreen() {
             accessibilityState={{ checked: on }}
             onPress={() => toggle(person.id)}
             style={[styles.row, on && styles.rowOn]}>
-            <Avatar id={person.id} name={person.full_name} />
+            <Avatar id={person.id} name={person.full_name} photo={person.avatar_url} />
             <View style={styles.text}>
               <Text style={styles.name}>{person.full_name ?? 'New member'}</Text>
               {person.university ? <Text style={styles.meta}>{person.university}</Text> : null}

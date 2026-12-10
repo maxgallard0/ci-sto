@@ -4,6 +4,7 @@ import {
 } from '@expo-google-fonts/bricolage-grotesque';
 import {
   Figtree_400Regular,
+  Figtree_600SemiBold,
   Figtree_700Bold,
   Figtree_800ExtraBold,
 } from '@expo-google-fonts/figtree';
@@ -32,6 +33,7 @@ function RootStack() {
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,
     Figtree_400Regular,
+    Figtree_600SemiBold,
     Figtree_700Bold,
     Figtree_800ExtraBold,
   });

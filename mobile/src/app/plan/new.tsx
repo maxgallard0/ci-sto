@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { DateField } from '@/components/date-field';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -60,10 +61,9 @@ export default function PlanForm() {
     if (city.trim().length < 2) next.city = 'Write the city.';
     const start = parseIsoDate(startsOn.trim());
     const end = parseIsoDate((endsOn.trim() || startsOn).trim());
-    if (!start) next.starts = 'Use the format YYYY-MM-DD, for example 2027-01-08.';
+    if (!start) next.starts = 'Choose the first day.';
     else if (!editing && startsOn.trim() < today()) next.starts = 'The start date is in the past.';
-    if (endsOn.trim() && !end) next.ends = 'Use the format YYYY-MM-DD.';
-    else if (start && end && end < start) next.ends = 'The end date is before the start date.';
+    if (start && end && end < start) next.ends = 'The end date is before the start date.';
     if (price.trim() && !/^\d+([.,]\d{1,2})?$/.test(price.trim())) next.price = 'Write a number, for example 180.';
     if (capacity.trim() && !/^[1-9]\d*$/.test(capacity.trim())) next.capacity = 'Write a whole number, for example 12.';
     setErrors(next);
@@ -114,10 +114,26 @@ export default function PlanForm() {
       <TextField label="CITY" value={city} onChangeText={setCity} placeholder="Bormio" maxLength={60} error={errors.city} />
       <View style={styles.row}>
         <View style={styles.half}>
-          <TextField label="FROM" value={startsOn} onChangeText={setStartsOn} placeholder="2027-01-08" autoCapitalize="none" error={errors.starts} />
+          <DateField
+            label="FROM"
+            value={startsOn}
+            onChange={(v) => {
+              setStartsOn(v);
+              if (endsOn && v && endsOn < v) setEndsOn('');
+            }}
+            min={editing ? undefined : today()}
+            error={errors.starts}
+          />
         </View>
         <View style={styles.half}>
-          <TextField label="TO" value={endsOn} onChangeText={setEndsOn} placeholder="2027-01-10" autoCapitalize="none" error={errors.ends} />
+          <DateField
+            label="TO"
+            value={endsOn}
+            onChange={setEndsOn}
+            placeholder="Same day"
+            min={startsOn || (editing ? undefined : today())}
+            error={errors.ends}
+          />
         </View>
       </View>
       <TextField
