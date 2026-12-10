@@ -45,7 +45,12 @@ export type Member = {
   user_id: string;
   status: MemberStatus;
   created_at: string;
-  profile: { full_name: string | null; university: string | null; avatar_url: string | null } | null;
+  profile: {
+    full_name: string | null;
+    university: string | null;
+    avatar_url: string | null;
+    interests: string[] | null;
+  } | null;
 };
 
 const CARD_FIELDS =
@@ -99,7 +104,7 @@ export async function listMyJoinedPlans(userId: string) {
   }));
 }
 
-export async function getPlan(id: string) {
+export async function getPlan(id: string, me?: string) {
   const [plan, activities, members] = await Promise.all([
     supabase
       .from('plans')
@@ -116,7 +121,7 @@ export async function getPlan(id: string) {
       .order('starts_at', { nullsFirst: true }),
     supabase
       .from('plan_members')
-      .select('user_id, status, created_at, profile:profiles(full_name, university, avatar_url)')
+      .select('user_id, status, created_at, profile:profiles(full_name, university, avatar_url, interests)')
       .eq('plan_id', id)
       .order('created_at'),
   ]);
@@ -124,14 +129,19 @@ export async function getPlan(id: string) {
   if (activities.error) throw activities.error;
   if (members.error) throw members.error;
 
-  const [organizer, invites, links] = await Promise.all([
-    supabase.from('profiles').select('full_name, university, avatar_url').eq('id', plan.data.organizer_id).single(),
+  const [organizer, invites, links, myProfile] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('full_name, university, avatar_url, interests')
+      .eq('id', plan.data.organizer_id)
+      .single(),
     supabase
       .from('plan_invites')
       .select('user_id, response, reminded_at, profile:profiles!plan_invites_user_id_fkey(full_name, university, avatar_url)')
       .eq('plan_id', id)
       .order('created_at'),
     supabase.from('cerchia_links').select('requester_id, addressee_id').eq('status', 'accepted'),
+    me ? supabase.from('profiles').select('interests').eq('id', me).single() : Promise.resolve({ data: null }),
   ]);
   if (invites.error) throw invites.error;
   if (links.error) throw links.error;
@@ -150,6 +160,7 @@ export async function getPlan(id: string) {
     invites: (invites.data ?? []) as unknown as Invite[],
     /** Ids of people in my Cerchia (may include my own id). */
     cerchia,
+    myInterests: ((myProfile.data as { interests: string[] } | null)?.interests ?? []) as string[],
   };
 }
 

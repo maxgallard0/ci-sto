@@ -14,6 +14,8 @@ import { PreviewBanner } from '@/components/preview-banner';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { formatDateRange, formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
+import { tripStore } from '@/preview/trip';
+import { groupStore, winner } from '@/preview/group';
 import {
   AGREEMENT_PARTS,
   CHANGE_KINDS,
@@ -90,7 +92,8 @@ export function ChangeBanner({ planId, me, asOrganizer }: { planId: string; me: 
       {latest.note ? <Text style={styles.meta}>{latest.note}</Text> : null}
       {asOrganizer ? (
         <Text style={styles.meta}>
-          Everyone who joined sees this at the top of the plan{latest.big ? ' and is asked "Still in?"' : ''}.
+          Everyone who joined sees this at the top of the plan
+          {latest.big ? ' and is asked "Still in?"' : ''}.
         </Text>
       ) : latest.big ? (
         answer ? (
@@ -135,7 +138,10 @@ export function AgreementCard({ plan, me, organizerName }: { plan: Plan; me: str
   const save = (value: Agreement['answers'][string]) => {
     updateExtras(plan.id, (prev) => {
       const base = prev.agreement ?? agreement;
-      return { ...prev, agreement: { ...base, answers: { ...base.answers, [me]: value } } };
+      return {
+        ...prev,
+        agreement: { ...base, answers: { ...base.answers, [me]: value } },
+      };
     });
     setSuggesting(false);
   };
@@ -163,7 +169,13 @@ export function AgreementCard({ plan, me, organizerName }: { plan: Plan; me: str
               <Chip key={p.key} label={p.label} selected={part === p.key} onPress={() => setPart(p.key)} />
             ))}
           </View>
-          <TextField label="YOUR SUGGESTION" value={comment} onChangeText={setComment} placeholder="Could we keep it under €150?" maxLength={200} />
+          <TextField
+            label="YOUR SUGGESTION"
+            value={comment}
+            onChangeText={setComment}
+            placeholder="Could we keep it under €150?"
+            maxLength={200}
+          />
           <View style={styles.row}>
             <Button
               label="Send suggestion"
@@ -189,7 +201,12 @@ function exampleDeposit(plan: Plan): Deposit {
   const start = new Date(`${plan.starts_on}T00:00:00`);
   start.setDate(start.getDate() - 7);
   const weekBefore = toIsoDate(start);
-  return { amountCents: 5000, deadline: weekBefore < today() ? plan.starts_on : weekBefore, paid: {}, reminded: {} };
+  return {
+    amountCents: 5000,
+    deadline: weekBefore < today() ? plan.starts_on : weekBefore,
+    paid: {},
+    reminded: {},
+  };
 }
 
 export function DepositCard({ plan, me }: { plan: Plan; me: string }) {
@@ -200,7 +217,13 @@ export function DepositCard({ plan, me }: { plan: Plan; me: string }) {
   const pay = () =>
     updateExtras(plan.id, (prev) => {
       const base = prev.deposit ?? deposit;
-      return { ...prev, deposit: { ...base, paid: { ...base.paid, [me]: new Date().toISOString() } } };
+      return {
+        ...prev,
+        deposit: {
+          ...base,
+          paid: { ...base.paid, [me]: new Date().toISOString() },
+        },
+      };
     });
   return (
     <View style={styles.card}>
@@ -228,8 +251,14 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
   const deposit = extras.deposit;
   const paidCount = deposit ? Object.keys(deposit.paid).length : 0;
   const lastChange = extras.changes?.[0];
-  const open = (pathname: '/plan/[id]/style' | '/plan/[id]/agree' | '/plan/[id]/deposit' | '/plan/[id]/change', view?: string) =>
-    router.push({ pathname, params: view ? { id: plan.id, view } : { id: plan.id } });
+  const open = (
+    pathname: '/plan/[id]/style' | '/plan/[id]/agree' | '/plan/[id]/deposit' | '/plan/[id]/change',
+    view?: string,
+  ) =>
+    router.push({
+      pathname,
+      params: view ? { id: plan.id, view } : { id: plan.id },
+    });
 
   return (
     <View style={styles.block}>
@@ -262,6 +291,14 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
         onPress={() => open('/plan/[id]/deposit')}
       />
       <ToolRow
+        icon={extras.cerchiaOnly ? 'lock-closed-outline' : 'people-outline'}
+        title="Who can join"
+        detail={
+          extras.cerchiaOnly ? 'Only my Cerchia. Tap to open it to everyone.' : 'Anyone. Tap to keep it for my Cerchia.'
+        }
+        onPress={() => updateExtras(plan.id, (p) => ({ ...p, cerchiaOnly: !p.cerchiaOnly }))}
+      />
+      <ToolRow
         icon="megaphone-outline"
         title="Share a change"
         detail={lastChange ? `Last: ${lastChange.after}` : 'Tell everyone at once'}
@@ -277,7 +314,7 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
 // PAR-02: offers from Partners on the plan ----------------------------------
 
 export function PartnerOffers({ planId, goingCount }: { planId: string; goingCount: number }) {
-  const offers = extrasStore.use().offers.filter((o) => o.planId === planId);
+  const offers = extrasStore.useSnapshot().offers.filter((o) => o.planId === planId);
   if (!offers.length) return null;
   return (
     <View style={styles.block}>
@@ -304,6 +341,154 @@ export function PartnerOffers({ planId, goingCount }: { planId: string; goingCou
   );
 }
 
+// Trip hub: the shared tools for everyone in the plan -----------------------
+
+type HubPath =
+  | '/plan/[id]/polls'
+  | '/plan/[id]/tips'
+  | '/plan/[id]/costs'
+  | '/plan/[id]/album'
+  | '/plan/[id]/needs'
+  | '/plan/[id]/rate';
+
+export function TripHub({ planId, isOrganizer }: { planId: string; isOrganizer: boolean }) {
+  const polls = groupStore.useSnapshot().polls.filter((p) => p.planId === planId);
+  const trip = tripStore.useSnapshot();
+  const open = (pathname: HubPath) => router.push({ pathname, params: { id: planId } });
+  const costs = trip.costs.filter((c) => c.planId === planId);
+  const photos = trip.photos.filter((p) => p.planId === planId).length;
+  const places = trip.places.filter((p) => p.planId === planId).length;
+  return (
+    <View style={styles.block}>
+      <View style={styles.row}>
+        <Text style={styles.section}>In this plan</Text>
+        <Badge label="Preview" tone="ink" />
+      </View>
+      <ToolRow
+        icon="stats-chart-outline"
+        title="Decide together"
+        detail={polls.length ? `${polls.length} ${polls.length === 1 ? 'poll' : 'polls'}` : 'Polls and activity votes'}
+        onPress={() => open('/plan/[id]/polls')}
+      />
+      <ToolRow
+        icon="map-outline"
+        title="Tips and places"
+        detail={places ? `${places} ${places === 1 ? 'place' : 'places'} in the plan` : 'From your Cerchia and locals'}
+        onPress={() => open('/plan/[id]/tips')}
+      />
+      <ToolRow
+        icon="receipt-outline"
+        title="Costs"
+        detail={costs.length ? `${costs.length} shared ${costs.length === 1 ? 'cost' : 'costs'}` : 'Split what you pay'}
+        onPress={() => open('/plan/[id]/costs')}
+      />
+      <ToolRow
+        icon="images-outline"
+        title="Trip album"
+        detail={photos ? `${photos} ${photos === 1 ? 'photo' : 'photos'}` : 'All the photos in one place'}
+        onPress={() => open('/plan/[id]/album')}
+      />
+      <ToolRow
+        icon="restaurant-outline"
+        title={isOrganizer ? 'Group needs' : 'Your days and needs'}
+        detail={isOrganizer ? 'Food needs and who is there when' : 'When you arrive and leave'}
+        onPress={() => open('/plan/[id]/needs')}
+      />
+      {isOrganizer ? (
+        <ToolRow
+          icon="star-outline"
+          title="Rate the place"
+          detail="How the place treated your group"
+          onPress={() => open('/plan/[id]/rate')}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** ORG-10 #4: decisions made in polls show on the plan page. */
+export function Decisions({ planId }: { planId: string }) {
+  const decided = groupStore.useSnapshot().polls.filter((p) => p.planId === planId && p.chosenId);
+  if (!decided.length) return null;
+  return (
+    <View style={styles.card}>
+      <View style={styles.row}>
+        <Text style={styles.title}>Decided</Text>
+        <Badge label="Preview" tone="ink" />
+      </View>
+      {decided.map((p) => (
+        <View key={p.id} style={styles.infoLine}>
+          <Text style={[styles.meta, styles.flex]}>{p.question}</Text>
+          <Text style={styles.strong}>{winner(p)?.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** STU-17: recommendations from my Cerchia, friends with most shared interests first. */
+export function CerchiaRecommendations({ planId, me }: { planId: string; me: string }) {
+  const recs = tripStore.useSnapshot().recommendations[planId] ?? [];
+  const mine = recs.find((r) => r.byId === me);
+  const others = recs.filter((r) => r.byId !== me);
+  const [writing, setWriting] = useState(false);
+  const [text, setText] = useState('');
+  const save = () => {
+    tripStore.set((s) => ({
+      ...s,
+      recommendations: {
+        ...s.recommendations,
+        [planId]: [
+          ...(s.recommendations[planId] ?? []).filter((r) => r.byId !== me),
+          { byId: me, text: text.trim(), at: new Date().toISOString() },
+        ],
+      },
+    }));
+    setWriting(false);
+  };
+  return (
+    <View style={styles.block}>
+      <View style={styles.row}>
+        <Text style={styles.section}>Recommended by your Cerchia</Text>
+        <Badge label="Preview" tone="ink" />
+      </View>
+      {others.length === 0 ? <Text style={styles.meta}>No recommendations from your Cerchia yet</Text> : null}
+      {mine && !writing ? (
+        <View style={styles.card}>
+          <Text style={styles.meta}>You recommend this plan</Text>
+          <Text style={styles.body}>&ldquo;{mine.text}&rdquo;</Text>
+          <Button
+            label="Change"
+            variant="text"
+            onPress={() => {
+              setText(mine.text);
+              setWriting(true);
+            }}
+          />
+        </View>
+      ) : null}
+      {writing ? (
+        <View style={styles.card}>
+          <TextField
+            label="WHY YOU RECOMMEND IT"
+            value={text}
+            onChangeText={setText}
+            placeholder="Great group, and the hostel is lovely"
+            maxLength={200}
+            multiline
+          />
+          <View style={styles.row}>
+            <Button label="Recommend" onPress={save} disabled={!text.trim()} />
+            <Button label="Cancel" variant="text" onPress={() => setWriting(false)} />
+          </View>
+        </View>
+      ) : !mine ? (
+        <Button label="Recommend this plan to my Cerchia" variant="text" onPress={() => setWriting(true)} />
+      ) : null}
+    </View>
+  );
+}
+
 // Small parts ---------------------------------------------------------------
 
 function InfoLine({ label, value }: { label: string; value: string }) {
@@ -316,7 +501,17 @@ function InfoLine({ label, value }: { label: string; value: string }) {
 }
 
 /** Info row from the design system: icon circle, title, detail. */
-function ToolRow({ icon, title, detail, onPress }: { icon: IconName; title: string; detail: string; onPress: () => void }) {
+export function ToolRow({
+  icon,
+  title,
+  detail,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  detail: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -351,13 +546,24 @@ const styles = StyleSheet.create({
   highlight: { borderColor: Colors.blue },
   section: { fontFamily: Fonts.bodyExtraBold, fontSize: 18, color: Colors.ink },
   title: { fontFamily: Fonts.bodyExtraBold, fontSize: 17, color: Colors.ink },
-  eyebrow: { fontFamily: Fonts.bodyExtraBold, fontSize: 12, letterSpacing: 0.3, textTransform: 'uppercase', color: Colors.muted },
+  eyebrow: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 12,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
+    color: Colors.muted,
+  },
   strong: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.ink },
   body: { fontFamily: Fonts.body, fontSize: 15, color: Colors.ink },
   meta: { fontFamily: Fonts.body, fontSize: 14, color: Colors.muted },
   success: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.success },
   big: { fontFamily: Fonts.display, fontSize: 26, color: Colors.ink },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 4,
+  },
   infoLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   toolRow: {
     flexDirection: 'row',

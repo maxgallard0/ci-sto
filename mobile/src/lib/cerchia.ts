@@ -1,6 +1,11 @@
 import { supabase } from '@/lib/supabase';
 
-export type Person = { id: string; full_name: string | null; university: string | null; avatar_url: string | null };
+export type Person = {
+  id: string;
+  full_name: string | null;
+  university: string | null;
+  avatar_url: string | null;
+};
 
 export type CerchiaState = {
   members: Person[];
@@ -14,9 +19,7 @@ export type Relation = 'none' | 'sent' | 'received' | 'cerchia';
 const PERSON = 'id, full_name, university, avatar_url';
 
 export async function loadCerchia(me: string): Promise<CerchiaState> {
-  const { data: links, error } = await supabase
-    .from('cerchia_links')
-    .select('requester_id, addressee_id, status');
+  const { data: links, error } = await supabase.from('cerchia_links').select('requester_id, addressee_id, status');
   if (error) throw error;
 
   const ids = [...new Set((links ?? []).map((l) => (l.requester_id === me ? l.addressee_id : l.requester_id)))];
@@ -30,7 +33,12 @@ export async function loadCerchia(me: string): Promise<CerchiaState> {
   const state: CerchiaState = { members: [], incoming: [], outgoing: [] };
   for (const link of links ?? []) {
     const otherId = link.requester_id === me ? link.addressee_id : link.requester_id;
-    const person = people.get(otherId) ?? { id: otherId, full_name: null, university: null, avatar_url: null };
+    const person = people.get(otherId) ?? {
+      id: otherId,
+      full_name: null,
+      university: null,
+      avatar_url: null,
+    };
     if (link.status === 'accepted') state.members.push(person);
     else if (link.addressee_id === me) state.incoming.push(person);
     else state.outgoing.push(person);
@@ -83,9 +91,7 @@ export async function removeCerchia(other: string, me: string) {
   const { error } = await supabase
     .from('cerchia_links')
     .delete()
-    .or(
-      `and(requester_id.eq.${me},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${me})`,
-    );
+    .or(`and(requester_id.eq.${me},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${me})`);
   if (error) throw error;
 }
 
@@ -99,4 +105,80 @@ export async function addByCode(code: string) {
   const { data, error } = await supabase.rpc('cerchia_add_by_code', { code });
   if (error) throw error;
   return data as string;
+}
+
+export type TripPeople = {
+  planId: string;
+  title: string;
+  endsOn: string;
+  people: Person[];
+};
+
+/**
+ * STU-24: people I was on an ended plan with, who are not in my Cerchia
+ * and have no open request with me. Newest plans first.
+ */
+export async function peopleFromEndedPlans(me: string, state: CerchiaState): Promise<TripPeople[]> {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [joined, organized] = await Promise.all([
+    supabase.from('plan_members').select('plan_id').eq('user_id', me).eq('status', 'accepted'),
+    supabase.from('plans').select('id').eq('organizer_id', me).eq('status', 'published'),
+  ]);
+  if (joined.error) throw joined.error;
+  if (organized.error) throw organized.error;
+  const ids = [
+    ...new Set([
+      ...(joined.data ?? []).map((r) => r.plan_id as string),
+      ...(organized.data ?? []).map((r) => r.id as string),
+    ]),
+  ];
+  if (!ids.length) return [];
+
+  const { data: plans, error } = await supabase
+    .from('plans')
+    .select('id, title, ends_on, organizer_id')
+    .in('id', ids)
+    .lt('ends_on', todayIso)
+    .order('ends_on', { ascending: false })
+    .limit(5);
+  if (error) throw error;
+  if (!plans?.length) return [];
+
+  const { data: members, error: membersError } = await supabase
+    .from('plan_members')
+    .select('plan_id, user_id')
+    .in(
+      'plan_id',
+      plans.map((p) => p.id),
+    )
+    .eq('status', 'accepted');
+  if (membersError) throw membersError;
+
+  const known = new Set([me, ...[...state.members, ...state.incoming, ...state.outgoing].map((p) => p.id)]);
+  const byPlan = new Map<string, string[]>();
+  for (const plan of plans) byPlan.set(plan.id, [plan.organizer_id]);
+  for (const m of members ?? []) byPlan.get(m.plan_id)?.push(m.user_id);
+
+  const allIds = [...new Set([...byPlan.values()].flat())].filter((id) => !known.has(id));
+  if (!allIds.length) return [];
+  const { data: profiles, error: profilesError } = await supabase.from('profiles').select(PERSON).in('id', allIds);
+  if (profilesError) throw profilesError;
+  const people = new Map((profiles ?? []).map((p) => [p.id as string, p as Person]));
+
+  const seen = new Set<string>();
+  const result: TripPeople[] = [];
+  for (const plan of plans) {
+    const list = (byPlan.get(plan.id) ?? [])
+      .filter((id) => !known.has(id) && !seen.has(id) && people.has(id))
+      .map((id) => people.get(id)!);
+    list.forEach((p) => seen.add(p.id));
+    if (list.length)
+      result.push({
+        planId: plan.id,
+        title: plan.title,
+        endsOn: plan.ends_on,
+        people: list,
+      });
+  }
+  return result;
 }

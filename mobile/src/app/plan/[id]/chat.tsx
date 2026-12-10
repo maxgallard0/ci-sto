@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { BackButton } from '@/components/back-button';
+import { ChatPinned } from '@/components/chat-pinned';
 import { Notice } from '@/components/notice';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -119,6 +120,7 @@ export default function PlanChat() {
           {data.title}
         </Text>
       </View>
+      <ChatPinned planId={id} isOrganizer={data.organizerId === me} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <FlatList
           inverted

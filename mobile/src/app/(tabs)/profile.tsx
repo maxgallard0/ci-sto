@@ -4,6 +4,8 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { InterestsEditor } from '@/components/interests-editor';
+import { NeedsEditor } from '@/components/needs-editor';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -147,6 +149,12 @@ export default function ProfileScreen() {
         <Text style={styles.value}>{profile.university ?? 'Not set'}</Text>
         <Text style={styles.hint}>It comes from your university email.</Text>
       </View>
+      <InterestsEditor
+        userId={userId}
+        saved={profile.interests ?? []}
+        onSaved={(interests) => setSaved({ ...profile, interests })}
+      />
+      <NeedsEditor />
       <Button label="See the app as a Partner (preview)" variant="text" onPress={() => router.push('/partner')} />
     </Screen>
   );

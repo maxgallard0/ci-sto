@@ -69,6 +69,14 @@ function RootStack() {
           <Stack.Screen name="plan/[id]/agree" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]/deposit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan/[id]/change" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/needs" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/polls" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/poll-new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/poll" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/tips" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/costs" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/album" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan/[id]/rate" options={{ presentation: 'modal' }} />
           <Stack.Screen name="partner/index" />
           <Stack.Screen name="partner/offer" options={{ presentation: 'modal' }} />
           <Stack.Screen name="person/[id]" />

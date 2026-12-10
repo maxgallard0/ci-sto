@@ -93,6 +93,8 @@ export type PlanExtras = {
   agreement?: Agreement;
   deposit?: Deposit;
   changes?: PlanChange[];
+  /** ORG-21: only the Organizer's Cerchia can ask to join. */
+  cerchiaOnly?: boolean;
 };
 
 type State = {
@@ -104,7 +106,7 @@ type State = {
 export const extrasStore = createPreviewStore<State>({ plans: {}, offers: [], partnerName: 'Hostel Alpina' });
 
 export function useExtras(planId: string): PlanExtras {
-  return extrasStore.use().plans[planId] ?? EMPTY;
+  return extrasStore.useSnapshot().plans[planId] ?? EMPTY;
 }
 const EMPTY: PlanExtras = {};
 

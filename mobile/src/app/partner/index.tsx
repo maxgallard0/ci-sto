@@ -21,7 +21,7 @@ function goBack() {
 
 /** PAR-02: a Partner makes offers for student trips and sees how many people joined. */
 export default function PartnerHome() {
-  const { offers, partnerName } = extrasStore.use();
+  const { offers, partnerName } = extrasStore.useSnapshot();
   const { data, error, loading, reload } = useLoad(useCallback(() => listPublishedPlans(), []));
   const plans = new Map((data ?? []).map((p) => [p.id, p]));
 

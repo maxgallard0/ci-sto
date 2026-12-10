@@ -1,14 +1,19 @@
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { PlanCard } from '@/components/plan-card';
 import { Empty, ErrorState, Loading } from '@/components/state';
+import { TextField } from '@/components/text-field';
 import { Colors, Spacing } from '@/constants/theme';
 import { Type } from '@/constants/typography';
+import { getMyInterests, sharedInterestsByPlan } from '@/lib/interests';
 import { listPublishedPlans } from '@/lib/plans';
+import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 import { extrasStore } from '@/preview/plan-extras';
 
@@ -16,8 +21,22 @@ import { extrasStore } from '@/preview/plan-extras';
 export default function PlansFeed() {
   const [city, setCity] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const extras = extrasStore.use().plans;
-  const { data, error, loading, reload } = useLoad(useCallback(() => listPublishedPlans(), []));
+  const extras = extrasStore.useSnapshot().plans;
+  const { session } = useSession();
+  const me = session?.user.id ?? '';
+  const { data: feed, error, loading, reload } = useLoad(
+    useCallback(async () => {
+      const [plans, mine] = await Promise.all([listPublishedPlans(), getMyInterests(me)]);
+      // STU-04 #1
+      const shared = await sharedInterestsByPlan(
+        plans.map((p) => p.id),
+        mine,
+        me,
+      );
+      return { plans, mine, shared };
+    }, [me]),
+  );
+  const data = feed?.plans;
 
   const cities = useMemo(
     () => [...new Set((data ?? []).map((plan) => plan.city))].sort(),
@@ -55,6 +74,12 @@ export default function PlansFeed() {
             ))}
           </ScrollView>
         ) : null}
+        {feed && feed.mine.length === 0 ? (
+          <View style={styles.notice}>
+            <Notice>Add your interests to see plans with people like you.</Notice>
+            <Button label="Add my interests" variant="text" onPress={() => router.push('/profile')} />
+          </View>
+        ) : null}
         {loading && !data ? <Loading /> : null}
         {error ? <ErrorState message={error} onRetry={reload} /> : null}
         {data && plans.length === 0 ? (
@@ -65,7 +90,7 @@ export default function PlansFeed() {
         ) : null}
         <View style={styles.list}>
           {plans.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+            <PlanCard key={plan.id} plan={plan} sharedInterests={feed?.shared.get(plan.id)} />
           ))}
         </View>
       </ScrollView>
@@ -78,4 +103,5 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.screen, gap: 16 },
   chips: { gap: 8 },
   list: { gap: 12 },
+  notice: { gap: 4 },
 });

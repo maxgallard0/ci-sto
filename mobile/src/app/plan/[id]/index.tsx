@@ -10,14 +10,19 @@ import { Notice } from '@/components/notice';
 import { PersonRow } from '@/components/person-row';
 import {
   AgreementCard,
+  CerchiaRecommendations,
   ChangeBanner,
+  Decisions,
   DepositCard,
   missingOptionPrice,
   OrganizerTools,
   PartnerOffers,
   SpendStyleBlock,
+  TripHub,
 } from '@/components/plan-preview';
+import { useExtras } from '@/preview/plan-extras';
 import { Screen } from '@/components/screen';
+import { SimilarPlans } from '@/components/similar-plans';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
@@ -31,6 +36,7 @@ import {
   type Invite,
   type Member,
 } from '@/lib/plans';
+import { countInterests, joinWords, shared } from '@/lib/interests';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
@@ -63,10 +69,11 @@ export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const userId = session?.user.id;
-  const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id, userId), [id, userId]));
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showPriceDetails, setShowPriceDetails] = useState(false);
+  const cerchiaOnly = useExtras(id).cerchiaOnly ?? false;
 
   if (loading && !data) {
     return (
@@ -84,7 +91,7 @@ export default function PlanScreen() {
     );
   }
 
-  const { plan, activities, members, organizer, invites, cerchia } = data;
+  const { plan, activities, members, organizer, invites, cerchia, myInterests } = data;
   const isOrganizer = plan.organizer_id === userId;
   const inCerchia = (id: string) => id !== userId && cerchia.has(id);
   // STU-07 #1: people from my Cerchia first.
@@ -101,8 +108,16 @@ export default function PlanScreen() {
   const requests = members.filter((m) => m.status === 'requested');
   const mine = members.find((m) => m.user_id === userId);
   const isFull = plan.capacity !== null && going.length >= plan.capacity;
+  // ORG-21 (preview): only the Organizer's Cerchia can ask to join.
+  const closedToMe = cerchiaOnly && !isOrganizer && !cerchia.has(plan.organizer_id);
   // ORG-18 #1 and #3: the Organizer and accepted people are in the chat.
   const canChat = isOrganizer || mine?.status === 'accepted';
+  // STU-04 #2, STU-07 #4: interests I share with each person.
+  const sharedWith = (interests: string[] | null | undefined, id: string) => {
+    if (id === userId) return [];
+    return shared(myInterests, interests);
+  };
+  const groupInterests = countInterests([organizer?.interests, ...going.map((m) => m.profile?.interests)]);
   const hasPriceDetails = plan.price_includes.length > 0 || plan.price_excludes.length > 0;
 
   async function run(action: () => PromiseLike<{ error: { message: string } | null }>) {
@@ -114,14 +129,10 @@ export default function PlanScreen() {
     await reload();
   }
 
-  const joinRequest = () =>
-    run(() => supabase.from('plan_members').insert({ plan_id: plan.id }));
-  const leave = () =>
-    run(() => supabase.from('plan_members').delete().eq('plan_id', plan.id).eq('user_id', userId!));
+  const joinRequest = () => run(() => supabase.from('plan_members').insert({ plan_id: plan.id }));
+  const leave = () => run(() => supabase.from('plan_members').delete().eq('plan_id', plan.id).eq('user_id', userId!));
   const answer = (member: Member, status: 'accepted' | 'declined') =>
-    run(() =>
-      supabase.from('plan_members').update({ status }).eq('plan_id', plan.id).eq('user_id', member.user_id),
-    );
+    run(() => supabase.from('plan_members').update({ status }).eq('plan_id', plan.id).eq('user_id', member.user_id));
   const notGoing = () =>
     run(() =>
       supabase.from('plan_invites').update({ response: 'declined' }).eq('plan_id', plan.id).eq('user_id', userId!),
@@ -153,8 +164,7 @@ export default function PlanScreen() {
 
   let footer: React.ReactNode;
   if (isOrganizer) {
-    footer =
-      plan.status === 'draft' ? <Button label="Publish" onPress={publish} loading={busy} /> : null;
+    footer = plan.status === 'draft' ? <Button label="Publish" onPress={publish} loading={busy} /> : null;
   } else if (!mine) {
     footer = (
       <View style={styles.footer}>
@@ -162,10 +172,10 @@ export default function PlanScreen() {
           {plan.price_cents === null ? 'Price to be confirmed' : `${formatPrice(plan.price_cents)} per person`}
         </Text>
         <CiStoButton
-          label={isFull ? 'Plan full' : 'Ci sto'}
+          label={isFull ? 'Plan full' : closedToMe ? 'Cerchia only' : 'Ci sto'}
           onPress={joinRequest}
           loading={busy}
-          disabled={isFull}
+          disabled={isFull || closedToMe}
         />
         {myInvite && myInvite.response === 'pending' ? (
           <Button label="Not going" variant="text" onPress={notGoing} disabled={busy} />
@@ -174,10 +184,13 @@ export default function PlanScreen() {
     );
   } else {
     const label =
-      mine.status === 'requested' ? 'Request sent' : mine.status === 'accepted' ? "You're in" : 'Not accepted';
+      mine.status === 'requested' ? 'Request sent' : mine.status === 'accepted' ? "You're in" : "Didn't work out";
     footer = (
       <View style={styles.footer}>
-        <Badge label={label} tone={mine.status === 'accepted' ? 'lime' : 'blue'} />
+        <Badge
+          label={label}
+          tone={mine.status === 'accepted' ? 'lime' : mine.status === 'declined' ? 'soft' : 'blue'}
+        />
         {mine.status !== 'declined' ? (
           <Button
             label={mine.status === 'requested' ? 'Cancel request' : 'Leave plan'}
@@ -196,6 +209,7 @@ export default function PlanScreen() {
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft: only you can see it" tone="soft" /> : null}
         {plan.status === 'cancelled' ? <Badge label="Cancelled" tone="soft" /> : null}
+        {cerchiaOnly ? <Badge label="Cerchia only" tone="soft" /> : null}
       </View>
       <Text style={Type.title}>{plan.title}</Text>
       <Text style={styles.meta}>
@@ -204,6 +218,9 @@ export default function PlanScreen() {
       <SpendStyleBlock planId={plan.id} />
 
       {actionError ? <Notice>{actionError}</Notice> : null}
+      {closedToMe && !mine ? (
+        <Notice>{`This plan is for ${organizer?.full_name ?? 'the Organizer'}'s Cerchia. Ask them to add you, or find another plan.`}</Notice>
+      ) : null}
       {myInvite && !mine ? (
         <Notice>
           {myInvite.response === 'declined'
@@ -219,7 +236,12 @@ export default function PlanScreen() {
       {canChat ? (
         <Button
           label="Open the group chat"
-          onPress={() => router.push({ pathname: '/plan/[id]/chat', params: { id: plan.id } })}
+          onPress={() =>
+            router.push({
+              pathname: '/plan/[id]/chat',
+              params: { id: plan.id },
+            })
+          }
         />
       ) : null}
 
@@ -240,7 +262,9 @@ export default function PlanScreen() {
               <View style={styles.listBlock}>
                 <Text style={styles.listTitle}>Included</Text>
                 {plan.price_includes.map((item) => (
-                  <Text key={item} style={styles.listItem}>✓ {item}</Text>
+                  <Text key={item} style={styles.listItem}>
+                    ✓ {item}
+                  </Text>
                 ))}
               </View>
             ) : null}
@@ -248,7 +272,9 @@ export default function PlanScreen() {
               <View style={styles.listBlock}>
                 <Text style={styles.listTitle}>Not included</Text>
                 {plan.price_excludes.map((item) => (
-                  <Text key={item} style={styles.listItem}>✕ {item}</Text>
+                  <Text key={item} style={styles.listItem}>
+                    ✕ {item}
+                  </Text>
                 ))}
               </View>
             ) : null}
@@ -258,7 +284,13 @@ export default function PlanScreen() {
 
       {plan.description ? <Text style={styles.body}>{plan.description}</Text> : null}
 
+      {mine?.status === 'declined' && userId ? <SimilarPlans plan={plan} me={userId} /> : null}
+      <Decisions planId={plan.id} />
+      {canChat ? <TripHub planId={plan.id} isOrganizer={isOrganizer} /> : null}
       <PartnerOffers planId={plan.id} goingCount={going.length} />
+      {!isOrganizer && userId && plan.status === 'published' && mine?.status !== 'declined' ? (
+        <CerchiaRecommendations planId={plan.id} me={userId} />
+      ) : null}
       {isOrganizer && plan.status === 'published' ? <OrganizerTools plan={plan} goingCount={going.length} /> : null}
       {mine?.status === 'accepted' && userId ? (
         <>
@@ -282,9 +314,7 @@ export default function PlanScreen() {
                   <Text style={styles.activityTitle}>{activity.title}</Text>
                   {activity.place ? <Text style={styles.meta}>{activity.place}</Text> : null}
                 </View>
-                {isOrganizer ? (
-                  <Button label="Remove" variant="text" onPress={() => removeActivity(activity)} />
-                ) : null}
+                {isOrganizer ? <Button label="Remove" variant="text" onPress={() => removeActivity(activity)} /> : null}
               </View>
             ))}
           </View>
@@ -294,26 +324,41 @@ export default function PlanScreen() {
         <Button
           label="Add activity"
           variant="text"
-          onPress={() => router.push({ pathname: '/plan/[id]/activity', params: { id: plan.id } })}
+          onPress={() =>
+            router.push({
+              pathname: '/plan/[id]/activity',
+              params: { id: plan.id },
+            })
+          }
         />
       ) : null}
 
       {/* STU-07: who is going */}
       <Text style={styles.section}>
         Who is going
-        {plan.capacity
-          ? ` · ${going.length} of ${plan.capacity}`
-          : going.length
-            ? ` · ${going.length}`
-            : ''}
+        {plan.capacity ? ` · ${going.length} of ${plan.capacity}` : going.length ? ` · ${going.length}` : ''}
       </Text>
       <PersonRow
         id={plan.organizer_id}
         name={organizer?.full_name ?? 'Organizer'}
         photo={organizer?.avatar_url}
-        detail={`Organizer${organizer?.university ? ` · ${organizer.university}` : ''}`}
+        detail={
+          sharedWith(organizer?.interests, plan.organizer_id).length
+            ? `Organizer · You both like ${joinWords(sharedWith(organizer?.interests, plan.organizer_id))}`
+            : `Organizer${organizer?.university ? ` · ${organizer.university}` : ''}`
+        }
         badge={inCerchia(plan.organizer_id) ? <Badge label="Cerchia" tone="lime" /> : null}
       />
+      {/* ORG-09: group interests, most common first */}
+      {groupInterests.length ? (
+        <View style={styles.row}>
+          {groupInterests.slice(0, 8).map((g) => (
+            <Badge key={g.label} label={g.count > 1 ? `${g.label} · ${g.count}` : g.label} tone="soft" />
+          ))}
+        </View>
+      ) : isOrganizer && going.length ? (
+        <Text style={styles.meta}>Nobody in the group added interests yet. Ask them to add some in their profile.</Text>
+      ) : null}
       {going.length === 0 ? <Text style={styles.body}>Be the first to join.</Text> : null}
       {going.some((m) => m.user_id !== userId) && cerchiaGoing === 0 && !isOrganizer ? (
         <Text style={styles.meta}>Nobody from your Cerchia yet</Text>
@@ -324,8 +369,19 @@ export default function PlanScreen() {
           id={member.user_id}
           name={member.user_id === userId ? 'You' : member.profile?.full_name}
           photo={member.profile?.avatar_url}
-          detail={member.profile?.university}
-          badge={inCerchia(member.user_id) ? <Badge label="Cerchia" tone="lime" /> : null}
+          detail={
+            sharedWith(member.profile?.interests, member.user_id).length
+              ? `You both like ${joinWords(sharedWith(member.profile?.interests, member.user_id))}`
+              : member.profile?.university
+          }
+          badge={
+            inCerchia(member.user_id) ? (
+              <Badge label="Cerchia" tone="lime" />
+            ) : isOrganizer ? (
+              // STU-19 #2, ORG-20 #2: people the Organizer does not know yet.
+              <Badge label="New to the group" tone="blue" />
+            ) : null
+          }
         />
       ))}
 
@@ -355,7 +411,12 @@ export default function PlanScreen() {
             <Button
               label="Invite from my Cerchia"
               variant="text"
-              onPress={() => router.push({ pathname: '/plan/[id]/invite', params: { id: plan.id } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/plan/[id]/invite',
+                  params: { id: plan.id },
+                })
+              }
             />
           ) : (
             <Text style={styles.body}>Publish the plan to invite people from your Cerchia.</Text>
@@ -379,7 +440,9 @@ export default function PlanScreen() {
                   photo={i.profile?.avatar_url}
                   detail={i.reminded_at ? 'Reminder sent' : null}
                   action={
-                    i.reminded_at ? null : <Button label="Remind" variant="text" onPress={() => remind(i)} disabled={busy} />
+                    i.reminded_at ? null : (
+                      <Button label="Remind" variant="text" onPress={() => remind(i)} disabled={busy} />
+                    )
                   }
                 />
               ))}
@@ -402,8 +465,18 @@ export default function PlanScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   meta: { fontFamily: Fonts.body, fontSize: 14, color: Colors.muted },
-  body: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 21, color: Colors.ink },
-  section: { fontFamily: Fonts.bodyExtraBold, fontSize: 18, color: Colors.ink, marginTop: 8 },
+  body: {
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: Colors.ink,
+  },
+  section: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 18,
+    color: Colors.ink,
+    marginTop: 8,
+  },
   card: {
     backgroundColor: Colors.white,
     borderRadius: Radius.md,
@@ -416,13 +489,31 @@ const styles = StyleSheet.create({
   link: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.blue },
   priceDetails: { gap: 12, marginTop: 4 },
   listBlock: { gap: 4 },
-  listTitle: { fontFamily: Fonts.bodyExtraBold, fontSize: 13, color: Colors.muted },
+  listTitle: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 13,
+    color: Colors.muted,
+  },
   listItem: { fontFamily: Fonts.body, fontSize: 15, color: Colors.ink },
   day: { fontFamily: Fonts.bodyExtraBold, fontSize: 15, color: Colors.ink },
   activity: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  time: { fontFamily: Fonts.bodyBold, fontSize: 14, color: Colors.blue, width: 44 },
+  time: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 14,
+    color: Colors.blue,
+    width: 44,
+  },
   activityText: { flex: 1 },
-  activityTitle: { fontFamily: Fonts.bodyBold, fontSize: 15, color: Colors.ink },
+  activityTitle: {
+    fontFamily: Fonts.bodyBold,
+    fontSize: 15,
+    color: Colors.ink,
+  },
   footer: { gap: 10 },
-  footerPrice: { fontFamily: Fonts.bodyExtraBold, fontSize: 15, color: Colors.ink, textAlign: 'center' },
+  footerPrice: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 15,
+    color: Colors.ink,
+    textAlign: 'center',
+  },
 });

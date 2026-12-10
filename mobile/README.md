@@ -68,9 +68,11 @@ npx eas-cli@latest build --platform ios --profile production --auto-submit
 - App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
 - University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
 - Partner accounts: not built yet. They sign up in a different way.
-- Dates and times are typed as text (`YYYY-MM-DD`, `HH:MM`). A date picker is a later improvement.
+- Times are typed as text (`HH:MM`). Dates use a calendar picker.
 - Cerchia (decided by Max, 10 December 2026): mutual, the other person accepts. People join from a plan, by name or with a personal code. Opening a code connects at once.
 - Plan chat (`ORG-18`): only the Organizer and accepted people can read and write. A welcome message shows when someone joins. There are no photos, replies or unread counts yet.
 - Preview (phase 1, not saved yet): spending style and options (`ORG-01`), group OK (`ORG-05`), deposit (`ORG-12`, `ORG-13`), shared changes and "Still in?" (`ORG-19`), and Partner offers (`PAR-02`, under Profile). The data lives in memory on each phone and resets when the app restarts. Other people's answers are examples. Deposits use no real payments: conflict C-02 is still open.
+- Saved in Supabase (phase 2): interests on the profile, the feed badge "People who like ..." (`STU-04`), "You both like ..." on a plan (`STU-07` #4), group interests for the Organizer (`ORG-09`), the welcome message with interests (`STU-19`), "Add top 3 to the program" from an activity vote, "Add people from <trip>" in the Cerchia tab after a trip ends (`STU-24`), and other open plans after a "no" (`STU-13`).
+- Preview (phase 2, not saved yet): polls and votes (`STU-20`, `ORG-06`, `ORG-08`, `ORG-10`, `ORG-11`), the anonymous group budget (`ORG-03`), the pinned ice-breaker and "New to the group" (`ORG-20`), tips and places (`STU-15`, `ORG-15`, `ORG-16`), Cerchia recommendations (`STU-17`), group needs and days (`ORG-07`), costs and who owes whom (`STU-22`, `ORG-22`), the trip album (`STU-23`), rating a place and private reports (`ORG-23`), and "Cerchia only" plans (`ORG-21`).
 - Reminders (`ORG-14` #3) show in the app only. There are no push notifications yet.
-- Not built yet from the Must stories: shared interests on a profile (`STU-02` #3, `STU-07` #4), "Program updated" (`ORG-02` #2, conflict C-03), deposits and payments (`ORG-12`, `ORG-13`, conflict C-02).
+- Not built yet from the Must stories: "Program updated" (`ORG-02` #2, conflict C-03) and real payments for deposits (`ORG-12`, `ORG-13`, conflict C-02).

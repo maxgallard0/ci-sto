@@ -4,16 +4,26 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { formatDateRange, formatPrice, type MemberStatus, type PlanCard as Card } from '@/lib/plans';
+import { joinWords } from '@/lib/interests';
 import { useExtras } from '@/preview/plan-extras';
 
 const memberLabel: Record<MemberStatus, string> = {
   requested: 'Request sent',
   accepted: "You're in",
-  declined: 'Not accepted',
+  declined: "Didn't work out",
 };
 
-export function PlanCard({ plan, memberStatus }: { plan: Card; memberStatus?: MemberStatus }) {
-  const style = useExtras(plan.id).style;
+export function PlanCard({
+  plan,
+  memberStatus,
+  sharedInterests,
+}: {
+  plan: Card;
+  memberStatus?: MemberStatus;
+  sharedInterests?: string[];
+}) {
+  const extras = useExtras(plan.id);
+  const style = extras.style;
   const going = plan.going_count === 1 ? '1 person going' : `${plan.going_count} people going`;
   return (
     <Pressable
@@ -23,8 +33,12 @@ export function PlanCard({ plan, memberStatus }: { plan: Card; memberStatus?: Me
       <View style={styles.row}>
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft" tone="soft" /> : null}
+        {extras.cerchiaOnly ? <Badge label="Cerchia only" tone="soft" /> : null}
         {memberStatus ? (
-          <Badge label={memberLabel[memberStatus]} tone={memberStatus === 'accepted' ? 'lime' : 'blue'} />
+          <Badge
+            label={memberLabel[memberStatus]}
+            tone={memberStatus === 'accepted' ? 'lime' : memberStatus === 'declined' ? 'soft' : 'blue'}
+          />
         ) : null}
       </View>
       <Text style={styles.title}>{plan.title}</Text>
@@ -32,6 +46,9 @@ export function PlanCard({ plan, memberStatus }: { plan: Card; memberStatus?: Me
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
       {style ? <Badge label={style.label} tone="soft" /> : null}
+      {sharedInterests?.length ? (
+        <Badge label={`People who like ${joinWords(sharedInterests.slice(0, 2))}`} tone="blue" />
+      ) : null}
       <View style={styles.footer}>
         <Text style={styles.going}>{going}</Text>
         <Text style={styles.price}>{formatPrice(plan.price_cents)}</Text>
@@ -53,7 +70,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   title: { fontFamily: Fonts.bodyExtraBold, fontSize: 19, color: Colors.ink },
   meta: { fontFamily: Fonts.body, fontSize: 14, color: Colors.muted },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
   going: { fontFamily: Fonts.bodyBold, fontSize: 13, color: Colors.success },
   price: { fontFamily: Fonts.bodyExtraBold, fontSize: 15, color: Colors.ink },
 });

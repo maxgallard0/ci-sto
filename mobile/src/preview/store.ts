@@ -22,6 +22,7 @@ export function createPreviewStore<T>(initial: T) {
     state = typeof next === 'function' ? (next as (prev: T) => T)(state) : next;
     listeners.forEach((l) => l());
   };
-  const use = () => useSyncExternalStore(subscribe, get, get);
-  return { get, set, use, reset: () => set(initial) };
+  // Named like a hook so the React Compiler keeps it as a hook. Do not rename it to `use`.
+  const useSnapshot = () => useSyncExternalStore(subscribe, get, get);
+  return { get, set, useSnapshot, reset: () => set(initial) };
 }

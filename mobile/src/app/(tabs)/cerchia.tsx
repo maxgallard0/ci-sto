@@ -16,6 +16,7 @@ import {
   addByCode,
   loadCerchia,
   myInviteCode,
+  peopleFromEndedPlans,
   relationTo,
   removeCerchia,
   requestCerchia,
@@ -31,7 +32,8 @@ export default function CerchiaScreen() {
   const { data, error, loading, reload } = useLoad(
     useCallback(async () => {
       const [state, code] = await Promise.all([loadCerchia(me), myInviteCode()]);
-      return { state, code };
+      const trips = await peopleFromEndedPlans(me, state).catch(() => []);
+      return { state, code, trips };
     }, [me]),
   );
   const [query, setQuery] = useState('');
@@ -79,7 +81,9 @@ export default function CerchiaScreen() {
 
   async function shareCode(value: string) {
     const link = Linking.createURL(`/add/${value}`);
-    await Share.share({ message: `Join my Cerchia on Ci sto. My code is ${value}. ${link}` });
+    await Share.share({
+      message: `Join my Cerchia on Ci sto. My code is ${value}. ${link}`,
+    });
   }
 
   const state = data?.state ?? null;
@@ -101,12 +105,36 @@ export default function CerchiaScreen() {
                 <PersonRow id={p.id} name={p.full_name} photo={p.avatar_url} detail={p.university} />
                 <View style={styles.row}>
                   <Button label="Accept" onPress={() => act(() => acceptCerchia(p.id, me), 'Added to your Cerchia.')} />
-                  <Button label="Decline" variant="text" onPress={() => act(() => removeCerchia(p.id, me), 'Request declined.')} />
+                  <Button
+                    label="Decline"
+                    variant="text"
+                    onPress={() => act(() => removeCerchia(p.id, me), 'Request declined.')}
+                  />
                 </View>
               </View>
             ))}
           </>
         ) : null}
+
+        {/* STU-24: keep the people from ended trips */}
+        {data?.trips.map((trip) => (
+          <View key={trip.planId} style={styles.card}>
+            <Text style={styles.tripTitle}>{`Add people from ${trip.title} to your Cerchia`}</Text>
+            <Text style={Type.body}>The trip is over. Keep in touch with the people you met.</Text>
+            {trip.people.map((p) => (
+              <PersonRow
+                key={p.id}
+                id={p.id}
+                name={p.full_name}
+                photo={p.avatar_url}
+                detail={p.university}
+                action={
+                  <Button label="Add" variant="text" onPress={() => act(() => requestCerchia(p.id), 'Request sent.')} />
+                }
+              />
+            ))}
+          </View>
+        ))}
 
         {data ? (
           <View style={styles.dark}>
@@ -149,7 +177,13 @@ export default function CerchiaScreen() {
             results.map((p) => {
               const relation = relationTo(state, p.id);
               const label =
-                relation === 'cerchia' ? 'In your Cerchia' : relation === 'sent' ? 'Request sent' : relation === 'received' ? 'Accept' : 'Add';
+                relation === 'cerchia'
+                  ? 'In your Cerchia'
+                  : relation === 'sent'
+                    ? 'Request sent'
+                    : relation === 'received'
+                      ? 'Accept'
+                      : 'Add';
               return (
                 <PersonRow
                   key={p.id}
@@ -162,7 +196,12 @@ export default function CerchiaScreen() {
                       label={label}
                       variant="text"
                       disabled={relation === 'cerchia' || relation === 'sent'}
-                      onPress={() => act(() => requestCerchia(p.id), relation === 'received' ? 'Added to your Cerchia.' : 'Request sent.')}
+                      onPress={() =>
+                        act(
+                          () => requestCerchia(p.id),
+                          relation === 'received' ? 'Added to your Cerchia.' : 'Request sent.',
+                        )
+                      }
                     />
                   }
                 />
@@ -177,7 +216,9 @@ export default function CerchiaScreen() {
             {state.members.length === 0 ? (
               <Empty title="Your Cerchia is empty" body="Add people from a plan, by name or with a code." />
             ) : (
-              state.members.map((p) => <PersonRow key={p.id} id={p.id} name={p.full_name} photo={p.avatar_url} detail={p.university} />)
+              state.members.map((p) => (
+                <PersonRow key={p.id} id={p.id} name={p.full_name} photo={p.avatar_url} detail={p.university} />
+              ))
             )}
             {state.outgoing.length ? (
               <>
@@ -189,7 +230,13 @@ export default function CerchiaScreen() {
                     name={p.full_name}
                     photo={p.avatar_url}
                     detail="Request sent"
-                    action={<Button label="Cancel" variant="text" onPress={() => act(() => removeCerchia(p.id, me), 'Request cancelled.')} />}
+                    action={
+                      <Button
+                        label="Cancel"
+                        variant="text"
+                        onPress={() => act(() => removeCerchia(p.id, me), 'Request cancelled.')}
+                      />
+                    }
                   />
                 ))}
               </>
@@ -204,7 +251,17 @@ export default function CerchiaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.cream },
   content: { padding: Spacing.screen, gap: 14 },
-  section: { fontFamily: Fonts.bodyExtraBold, fontSize: 18, color: Colors.ink, marginTop: 8 },
+  section: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 18,
+    color: Colors.ink,
+    marginTop: 8,
+  },
+  tripTitle: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 17,
+    color: Colors.ink,
+  },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   card: {
     backgroundColor: Colors.white,
@@ -214,9 +271,24 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  dark: { backgroundColor: Colors.ink, borderRadius: Radius.lg, padding: 18, gap: 6 },
-  darkLabel: { fontFamily: Fonts.bodyExtraBold, fontSize: 12, letterSpacing: 0.3, color: Colors.line },
-  code: { fontFamily: Fonts.display, fontSize: 26, letterSpacing: 2, color: Colors.lime },
+  dark: {
+    backgroundColor: Colors.ink,
+    borderRadius: Radius.lg,
+    padding: 18,
+    gap: 6,
+  },
+  darkLabel: {
+    fontFamily: Fonts.bodyExtraBold,
+    fontSize: 12,
+    letterSpacing: 0.3,
+    color: Colors.line,
+  },
+  code: {
+    fontFamily: Fonts.display,
+    fontSize: 26,
+    letterSpacing: 2,
+    color: Colors.lime,
+  },
   darkText: { fontFamily: Fonts.body, fontSize: 14, color: Colors.line },
   shareButton: { marginTop: 8 },
 });
