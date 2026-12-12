@@ -93,8 +93,6 @@ export type PlanExtras = {
   agreement?: Agreement;
   deposit?: Deposit;
   changes?: PlanChange[];
-  /** ORG-21: only the Organizer's Cerchia can ask to join. */
-  cerchiaOnly?: boolean;
 };
 
 type State = {

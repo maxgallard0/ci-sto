@@ -13,8 +13,10 @@ import { Chip } from '@/components/chip';
 import { PreviewBanner } from '@/components/preview-banner';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius, TouchTarget } from '@/constants/theme';
+import { supabase } from '@/lib/supabase';
 import { formatDateRange, formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
 import { partnerStore, RULE_KEYS, RULE_LABELS, useBookings } from '@/preview/partner';
+import { saveRecommendation } from '@/lib/trip';
 import { tripStore } from '@/preview/trip';
 import { groupStore, winner } from '@/preview/group';
 import {
@@ -245,7 +247,15 @@ export function DepositCard({ plan, me }: { plan: Plan; me: string }) {
 
 // Organizer tools -----------------------------------------------------------
 
-export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: number }) {
+export function OrganizerTools({
+  plan,
+  goingCount,
+  onChanged,
+}: {
+  plan: Plan;
+  goingCount: number;
+  onChanged: () => void;
+}) {
   const extras = useExtras(plan.id);
   const agreement = extras.agreement;
   const okCount = agreement ? Object.values(agreement.answers).filter((a) => a.kind === 'ok').length : 0;
@@ -311,12 +321,15 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
         onPress={() => router.push({ pathname: '/plan/[id]/book', params: { id: plan.id } })}
       />
       <ToolRow
-        icon={extras.cerchiaOnly ? 'lock-closed-outline' : 'people-outline'}
+        icon={plan.cerchia_only ? 'lock-closed-outline' : 'people-outline'}
         title="Who can join"
         detail={
-          extras.cerchiaOnly ? 'Only my Cerchia. Tap to open it to everyone.' : 'Anyone. Tap to keep it for my Cerchia.'
+          plan.cerchia_only ? 'Only my Cerchia. Tap to open it to everyone.' : 'Anyone. Tap to keep it for my Cerchia.'
         }
-        onPress={() => updateExtras(plan.id, (p) => ({ ...p, cerchiaOnly: !p.cerchiaOnly }))}
+        onPress={async () => {
+          await supabase.from('plans').update({ cerchia_only: !plan.cerchia_only }).eq('id', plan.id);
+          onChanged();
+        }}
       />
       <ToolRow
         icon="megaphone-outline"
@@ -524,23 +537,14 @@ export function CerchiaRecommendations({ planId, me }: { planId: string; me: str
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
   const save = () => {
-    tripStore.set((s) => ({
-      ...s,
-      recommendations: {
-        ...s.recommendations,
-        [planId]: [
-          ...(s.recommendations[planId] ?? []).filter((r) => r.byId !== me),
-          { byId: me, text: text.trim(), at: new Date().toISOString() },
-        ],
-      },
-    }));
-    setWriting(false);
+    saveRecommendation(planId, text.trim())
+      .then(() => setWriting(false))
+      .catch(() => {});
   };
   return (
     <View style={styles.block}>
       <View style={styles.row}>
         <Text style={styles.section}>Recommended by your Cerchia</Text>
-        <Badge label="Preview" tone="ink" />
       </View>
       {others.length === 0 ? <Text style={styles.meta}>No recommendations from your Cerchia yet</Text> : null}
       {mine && !writing ? (

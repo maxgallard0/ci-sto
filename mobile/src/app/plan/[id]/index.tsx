@@ -21,7 +21,8 @@ import {
   SpendStyleBlock,
   TripHub,
 } from '@/components/plan-preview';
-import { useExtras } from '@/preview/plan-extras';
+import { usePlanGroup } from '@/lib/group';
+import { usePlanTrip } from '@/lib/trip';
 import { claimReward, KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
 import { Screen } from '@/components/screen';
 import { SimilarPlans } from '@/components/similar-plans';
@@ -76,7 +77,8 @@ export default function PlanScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showPriceDetails, setShowPriceDetails] = useState(false);
-  const cerchiaOnly = useExtras(id).cerchiaOnly ?? false;
+  usePlanGroup(id);
+  usePlanTrip(id);
 
   if (loading && !data) {
     return (
@@ -111,8 +113,9 @@ export default function PlanScreen() {
   const requests = members.filter((m) => m.status === 'requested');
   const mine = members.find((m) => m.user_id === userId);
   const isFull = plan.capacity !== null && going.length >= plan.capacity;
-  // ORG-21 (preview): only the Organizer's Cerchia can ask to join.
-  const closedToMe = cerchiaOnly && !isOrganizer && !cerchia.has(plan.organizer_id);
+  // ORG-21: only the Organizer's Cerchia and invited people can ask to join.
+  const cerchiaOnly = plan.cerchia_only;
+  const closedToMe = cerchiaOnly && !isOrganizer && !cerchia.has(plan.organizer_id) && !myInvite;
   // ORG-18 #1 and #3: the Organizer and accepted people are in the chat.
   const canChat = isOrganizer || mine?.status === 'accepted';
   // STU-04 #2, STU-07 #4: interests I share with each person.
@@ -344,7 +347,9 @@ export default function PlanScreen() {
       {!isOrganizer && userId && plan.status === 'published' && mine?.status !== 'declined' ? (
         <CerchiaRecommendations planId={plan.id} me={userId} />
       ) : null}
-      {isOrganizer && plan.status === 'published' ? <OrganizerTools plan={plan} goingCount={going.length} /> : null}
+      {isOrganizer && plan.status === 'published' ? (
+        <OrganizerTools plan={plan} goingCount={going.length} onChanged={reload} />
+      ) : null}
       {mine?.status === 'accepted' && userId ? (
         <>
           <AgreementCard plan={plan} me={userId} organizerName={organizer?.full_name ?? 'The Organizer'} />

@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { getPlan } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
+import { usePlanGroup } from '@/lib/group';
 import { isClosed, results, timeLeft, usePolls, winner, type Poll } from '@/preview/group';
 
 const kindLabel = { choice: 'Poll', activities: 'Activity vote', budget: 'Budget' } as const;
@@ -22,6 +22,7 @@ export default function PollsScreen() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const { data } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
+  usePlanGroup(id);
   const polls = usePolls(id);
   const isOrganizer = data?.plan.organizer_id === me;
   const open = polls.filter((p) => !isClosed(p));
@@ -31,7 +32,6 @@ export default function PollsScreen() {
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Other people's votes are examples. Nothing is saved yet." />
       <Text style={Type.title}>Decide together</Text>
       <Text style={Type.body}>Vote on group choices instead of long discussions in the chat.</Text>
       <View style={styles.actions}>

@@ -33,7 +33,7 @@ export function PlanCard({
       <View style={styles.row}>
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft" tone="soft" /> : null}
-        {extras.cerchiaOnly ? <Badge label="Cerchia only" tone="soft" /> : null}
+        {plan.cerchia_only ? <Badge label="Cerchia only" tone="soft" /> : null}
         {memberStatus ? (
           <Badge
             label={memberLabel[memberStatus]}

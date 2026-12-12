@@ -19,6 +19,7 @@ import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 import { moreStore, setMore, walkUrl, type Route } from '@/preview/more';
 import { newId } from '@/preview/plan-extras';
+import { usePlanTrip } from '@/lib/trip';
 import { tripStore } from '@/preview/trip';
 
 /**
@@ -37,6 +38,7 @@ export default function RoutesScreen() {
   );
   const { routes: all, progress } = moreStore.useSnapshot();
   const routes = all[id] ?? [];
+  usePlanTrip(id);
   const places = tripStore.useSnapshot().places.filter((p) => p.planId === id);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);

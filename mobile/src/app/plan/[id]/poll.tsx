@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -15,7 +14,8 @@ import { formatPrice, getPlan } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
-import { groupStore, isClosed, results, timeLeft, updatePoll, winner } from '@/preview/group';
+import { addOption, saveBudget, saveVote, updatePoll, usePlanGroup } from '@/lib/group';
+import { groupStore, isClosed, results, timeLeft, winner } from '@/preview/group';
 import { newId, parsePrice } from '@/preview/plan-extras';
 
 /** One poll, activity vote or budget question. */
@@ -24,6 +24,7 @@ export default function PollScreen() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
+  usePlanGroup(id);
   const poll = groupStore.useSnapshot().polls.find((p) => p.id === pid);
   const [idea, setIdea] = useState('');
   const [budget, setBudget] = useState('');
@@ -34,7 +35,7 @@ export default function PollScreen() {
     return (
       <Screen>
         <Button label="Close" variant="text" onPress={() => router.back()} />
-        <ErrorState message="This poll is not available. Preview polls are lost when the app restarts." onRetry={() => router.back()} />
+        <ErrorState message="This poll is not available." onRetry={() => router.back()} />
       </Screen>
     );
   }
@@ -58,7 +59,9 @@ export default function PollScreen() {
   const isOrganizer = plan.organizer_id === me;
   const people = [
     { id: plan.organizer_id, name: organizer?.full_name ?? 'Organizer' },
-    ...members.filter((m) => m.status === 'accepted').map((m) => ({ id: m.user_id, name: m.profile?.full_name ?? 'New member' })),
+    ...members
+      .filter((m) => m.status === 'accepted')
+      .map((m) => ({ id: m.user_id, name: m.profile?.full_name ?? 'New member' })),
   ];
   const nameOf = (userId: string | null) =>
     userId === me ? 'you' : (people.find((p) => p.id === userId)?.name ?? 'someone');
@@ -68,43 +71,42 @@ export default function PollScreen() {
   const myPicks = mine && mine !== 'skip' ? mine : [];
   const best = winner(poll);
 
-  function vote(optionId: string) {
-    if (closed) return;
+  async function run(action: () => Promise<unknown>, done?: string) {
     setMessage(null);
-    updatePoll(poll!.id, (p) => {
-      const current = p.votes[me];
-      const picks = current && current !== 'skip' ? current : [];
-      let next: string[];
-      if (picks.includes(optionId)) next = picks.filter((x) => x !== optionId);
-      else if (p.maxPicks === 1) next = [optionId];
-      else if (picks.length >= p.maxPicks) {
-        setMessage(`You can pick up to ${p.maxPicks}.`);
-        return p;
-      } else next = [...picks, optionId];
-      const votes = { ...p.votes };
-      if (next.length) votes[me] = next;
-      else delete votes[me];
-      return { ...p, votes };
-    });
+    try {
+      await action();
+      if (done) setMessage(done);
+    } catch {
+      setMessage('Could not save. Check your connection and try again.');
+    }
   }
 
-  const skip = () => updatePoll(poll.id, (p) => ({ ...p, votes: { ...p.votes, [me]: 'skip' } }));
-  const close = () => updatePoll(poll.id, (p) => ({ ...p, closedAt: new Date().toISOString() }));
+  function vote(optionId: string) {
+    if (closed) return;
+    let next: string[];
+    if (myPicks.includes(optionId)) next = myPicks.filter((x) => x !== optionId);
+    else if (poll!.maxPicks === 1) next = [optionId];
+    else if (myPicks.length >= poll!.maxPicks) return setMessage(`You can pick up to ${poll!.maxPicks}.`);
+    else next = [...myPicks, optionId];
+    run(() => saveVote(poll!, next));
+  }
+
+  const skip = () => run(() => saveVote(poll, 'skip'));
+  const close = () => run(() => updatePoll(poll, { closed_at: new Date().toISOString() }));
   const choose = (optionId: string) =>
-    updatePoll(poll.id, (p) => ({ ...p, chosenId: optionId, closedAt: p.closedAt ?? new Date().toISOString() }));
-  const remind = () => updatePoll(poll.id, (p) => ({ ...p, reminded: new Date().toISOString() }));
+    run(() => updatePoll(poll, { chosen_id: optionId, closed_at: poll.closedAt ?? new Date().toISOString() }));
+  const remind = () => run(() => updatePoll(poll, { reminded_at: new Date().toISOString() }));
   function propose() {
     const label = idea.trim();
     if (!label) return;
-    updatePoll(poll!.id, (p) => ({ ...p, options: [...p.options, { id: newId(), label, by: me }] }));
+    run(() => addOption(poll!, newId(), label));
     setIdea('');
   }
-  function saveBudget() {
+  function saveMyBudget() {
     const cents = parsePrice(budget);
     if (!cents) return setMessage('Write an amount, for example 200.');
-    updatePoll(poll!.id, (p) => ({ ...p, budgets: { ...p.budgets, [me]: cents } }));
     setBudget('');
-    setMessage('Saved. Only the lowest budget is shown, without names.');
+    run(() => saveBudget(poll!, cents), 'Saved. Only the lowest budget is shown, without names.');
   }
   // ORG-06 #3, ORG-08 #3: the top activities go into the real program.
   async function addTopToProgram() {
@@ -118,18 +120,19 @@ export default function PollScreen() {
     if (insertError) setMessage('Could not add them to the program. Try again.');
     else {
       close();
-      setMessage(`Added to the program on the first day: ${top.map((o) => o.label).join(', ')}. You can move them later.`);
+      setMessage(
+        `Added to the program on the first day: ${top.map((o) => o.label).join(', ')}. You can move them later.`,
+      );
     }
   }
 
-  const missing = people.filter((p) =>
-    poll.kind === 'budget' ? p.id !== plan.organizer_id && !(p.id in poll.budgets) : !(p.id in poll.votes),
-  );
+  // ORG-03: for the budget, only how many are missing, never who.
+  const missing = poll.kind === 'budget' ? [] : people.filter((p) => !(p.id in poll.votes));
+  const budgetMissing = poll.kind === 'budget' ? Math.max(0, people.length - 1 - Object.keys(poll.budgets).length) : 0;
 
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Other people's answers are examples." />
       <View style={styles.badges}>
         {poll.deadline ? <Badge label={timeLeft(poll.deadline)} tone="soft" /> : null}
         {closed ? <Badge label="Closed" tone="ink" /> : null}
@@ -151,8 +154,8 @@ export default function PollScreen() {
                 </Text>
               </View>
             )
-          ) : poll.budgets[me] ? (
-            <Text style={styles.success}>You answered {formatPrice(poll.budgets[me])}. Only you see your amount.</Text>
+          ) : poll.myBudget ? (
+            <Text style={styles.success}>You answered {formatPrice(poll.myBudget)}. Only you see your amount.</Text>
           ) : (
             <>
               <TextField
@@ -162,7 +165,7 @@ export default function PollScreen() {
                 placeholder="200"
                 keyboardType="decimal-pad"
               />
-              <Button label="Send" onPress={saveBudget} />
+              <Button label="Send" onPress={saveMyBudget} />
             </>
           )}
         </>
@@ -186,9 +189,7 @@ export default function PollScreen() {
                   <View style={[styles.bar, { width: `${Math.round(share * 100)}%` }]} />
                   <View style={styles.optionText}>
                     <Text style={styles.optionLabel}>{o.label}</Text>
-                    {poll.kind === 'activities' ? (
-                      <Text style={styles.meta}>Proposed by {nameOf(o.by)}</Text>
-                    ) : null}
+                    {poll.kind === 'activities' ? <Text style={styles.meta}>Proposed by {nameOf(o.by)}</Text> : null}
                   </View>
                   <Text style={styles.count}>{o.votes}</Text>
                 </Pressable>
@@ -207,13 +208,17 @@ export default function PollScreen() {
             />
           ) : null}
           {skipped ? <Text style={styles.meta}>{skipped} will skip this one</Text> : null}
-          {closed && best ? (
-            <Notice>{`${poll.chosenId ? 'Decided' : 'Won'}: ${best.label}`}</Notice>
-          ) : null}
+          {closed && best ? <Notice>{`${poll.chosenId ? 'Decided' : 'Won'}: ${best.label}`}</Notice> : null}
           {poll.kind === 'activities' && !closed ? (
             <View style={styles.optionRow}>
               <View style={styles.flex}>
-                <TextField label="PROPOSE AN ACTIVITY" value={idea} onChangeText={setIdea} placeholder="Ice skating" maxLength={60} />
+                <TextField
+                  label="PROPOSE AN ACTIVITY"
+                  value={idea}
+                  onChangeText={setIdea}
+                  placeholder="Ice skating"
+                  maxLength={60}
+                />
               </View>
               <Button label="Add" variant="text" onPress={propose} disabled={!idea.trim()} />
             </View>
@@ -223,13 +228,13 @@ export default function PollScreen() {
 
       {!closed ? (
         <>
-          <Text style={styles.section}>Still missing · {missing.length}</Text>
+          <Text style={styles.section}>Still missing · {missing.length + budgetMissing}</Text>
           {missing.map((p) => (
             <Text key={p.id} style={styles.body}>
               {p.name}
             </Text>
           ))}
-          {missing.length ? (
+          {missing.length + budgetMissing && (isOrganizer || poll.createdBy === me) ? (
             poll.reminded ? (
               <Text style={styles.meta}>Reminder sent</Text>
             ) : (

@@ -19,6 +19,8 @@ export type PlanCard = {
   going_count: number;
   /** STU-05 */
   languages: string[];
+  /** ORG-21 */
+  cerchia_only: boolean;
 };
 
 export type Plan = Omit<PlanCard, 'organizer_name' | 'going_count'> & {
@@ -57,7 +59,7 @@ export type Member = {
 };
 
 const CARD_FIELDS =
-  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count, languages';
+  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count, languages, cerchia_only';
 
 export async function listPublishedPlans(city?: string) {
   let query = supabase
@@ -109,7 +111,7 @@ export async function getPlan(id: string, me?: string) {
     supabase
       .from('plans')
       .select(
-        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id, languages',
+        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id, languages, cerchia_only',
       )
       .eq('id', id)
       .single(),
