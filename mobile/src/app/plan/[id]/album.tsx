@@ -1,34 +1,33 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Empty } from '@/components/state';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { Colors } from '@/constants/theme';
 import { Type } from '@/constants/typography';
-import { getMyProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
-import { useLoad } from '@/lib/use-load';
-import { newId, tripStore, type Photo } from '@/preview/trip';
+import { downloadLink, uploadPhotos, usePlanAlbum, type AlbumPhoto } from '@/lib/album';
+import { tripStore, type Photo } from '@/preview/trip';
 
 /** STU-23: one album for the trip photos, newest first. */
 export default function AlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? '';
-  const { data: profile } = useLoad(useCallback(() => getMyProfile(me), [me]));
+  usePlanAlbum(id);
   const photos = tripStore
     .useSnapshot()
     .photos.filter((p) => p.planId === id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const [open, setOpen] = useState<Photo | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   async function upload() {
     setMessage(null);
@@ -44,40 +43,47 @@ export default function AlbumScreen() {
       quality: 1,
     });
     if (result.canceled) return;
-    const now = Date.now();
-    const added: Photo[] = result.assets.map((a, i) => ({
-      id: newId(),
-      planId: id,
-      uri: a.uri,
-      byName: profile?.full_name ?? 'You',
-      createdAt: new Date(now + i).toISOString(),
-    }));
-    tripStore.set((s) => ({ ...s, photos: [...added, ...s.photos] }));
-    setMessage(`${added.length} ${added.length === 1 ? 'photo' : 'photos'} added.`);
+    setUploading(true);
+    try {
+      const added = await uploadPhotos(id, me, result.assets);
+      const skipped = result.assets.length - added;
+      setMessage(
+        `${added} ${added === 1 ? 'photo' : 'photos'} added.` +
+          (skipped ? ` ${skipped} could not be uploaded: each photo can be up to 10 MB.` : ''),
+      );
+    } catch {
+      setMessage('Could not upload the photos. Check your connection and try again.');
+    } finally {
+      setUploading(false);
+    }
   }
 
-  function download(photo: Photo) {
-    if (Platform.OS === 'web') {
-      const link = document.createElement('a');
-      link.href = photo.uri;
-      link.download = `ci-sto-${photo.id}.jpg`;
-      link.click();
-    } else {
-      setMessage('Saving to your phone comes with the real album, in full quality.');
+  async function download(photo: Photo) {
+    const path = (photo as AlbumPhoto).path;
+    try {
+      const url = await downloadLink(path);
+      if (Platform.OS === 'web') {
+        const link = document.createElement('a');
+        link.href = url;
+        link.click();
+      } else {
+        await Linking.openURL(url);
+      }
+    } catch {
+      setMessage('Could not download the photo. Try again.');
     }
   }
 
   return (
-    <Screen footer={photos.length ? <Button label="Upload photos" onPress={upload} /> : null}>
+    <Screen footer={photos.length ? <Button label="Upload photos" onPress={upload} loading={uploading} /> : null}>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Photos stay on this phone for now. Others do not see them yet." />
       <Text style={Type.title}>Trip album</Text>
       <Text style={Type.body}>Ask people before you share photos of them.</Text>
       {message ? <Notice>{message}</Notice> : null}
       {photos.length === 0 ? (
         <>
           <Empty title="No photos yet" body="Upload the photos of the trip so everyone who joined gets them." />
-          <Button label="Upload photos" onPress={upload} />
+          <Button label="Upload photos" onPress={upload} loading={uploading} />
         </>
       ) : null}
       <View style={styles.grid}>

@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { needsStore, type Needs, type TripDates } from '@/preview/needs';
 import { extrasStore, type ChangeKind, type PlanChange } from '@/preview/plan-extras';
-import { tripStore, type Cost } from '@/preview/trip';
+import { tripStore, type Cost, type Rating } from '@/preview/trip';
 
 /**
  * Shared costs (STU-22, ORG-22), food needs and days (ORG-07) and shared
@@ -225,4 +225,52 @@ export function usePlanData(planId: string) {
       };
     }, [planId]),
   );
+}
+
+// Rating a place and private reports (ORG-23) ------------------------------------
+
+export async function loadMyRating(planId: string) {
+  const [rating, reports] = await Promise.all([
+    supabase.from('place_ratings').select('place, score, review, rated_at').eq('plan_id', planId).maybeSingle(),
+    supabase.from('place_reports').select('place, text, created_at').eq('plan_id', planId).order('created_at'),
+  ]);
+  if (rating.error) throw rating.error;
+  if (reports.error) throw reports.error;
+  tripStore.set((s) => {
+    const ratings = { ...s.ratings };
+    if (rating.data)
+      ratings[planId] = {
+        score: rating.data.score as Rating['score'],
+        place: rating.data.place,
+        review: rating.data.review,
+        at: rating.data.rated_at,
+      };
+    else delete ratings[planId];
+    return {
+      ...s,
+      ratings,
+      reports: {
+        ...s.reports,
+        [planId]: reports.data.map((r) => ({ place: r.place, text: r.text, at: r.created_at })),
+      },
+    };
+  });
+}
+
+export async function saveRating(planId: string, rating: { place: string; score: Rating['score']; review: string }) {
+  const { error } = await supabase.from('place_ratings').upsert({
+    plan_id: planId,
+    place: rating.place,
+    score: rating.score,
+    review: rating.review,
+    rated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+  await loadMyRating(planId);
+}
+
+export async function sendReport(planId: string, place: string, text: string) {
+  const { error } = await supabase.from('place_reports').insert({ plan_id: planId, place, text });
+  if (error) throw error;
+  await loadMyRating(planId);
 }
