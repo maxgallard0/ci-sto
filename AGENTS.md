@@ -63,6 +63,7 @@ Other words:
 | `docs/12-week-plan.md` | The plan from 30 November 2026 to 21 February 2027. |
 | `docs/team-agreements.md` | What Max expects from each person, and the weekly team meeting. |
 | `docs/team-messages.md` | Copies of the messages for the team group chat. |
+| `mobile/` | The mobile app (Expo, React Native). Max leads it. Read `mobile/AGENTS.md` and `mobile/README.md` first. |
 | Everything else | The frozen web demo. Reference only. |
 
 The slides for the 12-week plan are online: https://claude.ai/artifact/P4m8fA3gFumBNn2XBU9q2R

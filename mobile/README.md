@@ -1,0 +1,82 @@
+# Ci sto mobile app
+
+The iOS and Android app for Ci sto, built with [Expo](https://docs.expo.dev) (React Native) and Expo Router.
+
+Read [AGENTS.md](AGENTS.md) before you change code here. The colours, fonts and components follow [docs/design-system.md](../docs/design-system.md).
+
+## Run it
+
+You need Node 20 or later.
+
+```bash
+cd mobile
+npm install
+npx expo start
+```
+
+- On your phone: install **Expo Go**, then scan the QR code.
+- In a browser: press `w`.
+
+Before you open a pull request, run `npm run typecheck` and `npm run lint`.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `src/app/` | Screens. Each file is a route. `_layout.tsx` loads the fonts. |
+| `src/components/` | Shared components, for example the "Ci sto" button. |
+| `src/constants/theme.ts` | Colour, font, radius and spacing tokens from the design system. |
+| `assets/images/` | Logo, app icon and splash image. |
+| `src/lib/` | Supabase client, session and the university email check. |
+| `src/lib/cerchia.ts` | Cerchia: requests, codes and search. |
+| `src/lib/chat.ts` | Plan chat: messages, live updates and the list of chats. |
+| `src/lib/plans.ts` | Plan queries and formatting (dates, prices). |
+| `src/lib/profile.ts` | My profile: name and photo. Photos are in the Storage bucket `avatars`. |
+| `src/preview/` | Example data for screens that are not connected to Supabase yet. Those screens show a "Preview" badge (`PreviewBanner`). |
+| `supabase/migrations/` | Database changes in SQL: tables, Row Level Security and triggers. |
+| `app.json` | App name, bundle ID, icons and plugins. |
+| `eas.json` | Build profiles for EAS: `development`, `preview` and `production`. |
+
+## Backend: Supabase
+
+The app uses [Supabase](https://supabase.com) for accounts and data.
+
+- Copy `.env.example` to `.env` and add the project URL and publishable key. Never commit `.env`.
+- Sign-in: the Student enters a university email and gets a code by email. There is no password.
+- Only domains in the table `allowed_email_domains` can sign up. The database checks this at sign-up.
+- Each new user gets a row in `profiles`.
+- In the Supabase dashboard, the "Magic Link" email template must show the code: `{{ .Token }}`.
+
+## Build and ship to iPhone (TestFlight)
+
+This needs the Apple Developer account (Max) and an Expo account. Run it on a Mac or PC, in `mobile/`:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest build --platform ios --profile production --auto-submit
+```
+
+- `init` links the app to the Expo account and adds its project ID to `app.json`. Commit that change.
+- `build` asks for the Apple ID once. Let EAS create the certificates and the app in App Store Connect.
+- EAS builds in the cloud, so you do not need a Mac. When it finishes, the build appears in App Store Connect under TestFlight after about 10–30 minutes.
+- The Supabase URL and publishable key for builds are in `eas.json`. They are public by design.
+
+## Open questions
+
+- Bundle ID: `com.cisto.app` is a placeholder. It cannot change after the first upload to App Store Connect.
+- App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
+- University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
+- Partner accounts: not built yet. For now a Partner joins through an invitation from Max. The Partner screens are a preview under Profile, "See the app as a Partner".
+- Times are typed as text (`HH:MM`). Dates use a calendar picker.
+- Cerchia (decided by Max, 10 December 2026): mutual, the other person accepts. People join from a plan, by name or with a personal code. Opening a code connects at once.
+- Plan chat (`ORG-18`): only the Organizer and accepted people can read and write. A welcome message shows when someone joins. There are no photos, replies or unread counts yet.
+- Preview (phase 1, not saved yet): spending style and options (`ORG-01`), group OK (`ORG-05`), deposit (`ORG-12`, `ORG-13`), shared changes and "Still in?" (`ORG-19`), and Partner offers (`PAR-02`, under Profile). The data lives in memory on each phone and resets when the app restarts. Other people's answers are examples. Deposits use no real payments: conflict C-02 is still open.
+- Saved in Supabase (phase 2): interests on the profile, the feed badge "People who like ..." (`STU-04`), "You both like ..." on a plan (`STU-07` #4), group interests for the Organizer (`ORG-09`), the welcome message with interests (`STU-19`), "Add top 3 to the program" from an activity vote, "Add people from <trip>" in the Cerchia tab after a trip ends (`STU-24`), and other open plans after a "no" (`STU-13`).
+- Preview (phase 2, not saved yet): polls and votes (`STU-20`, `ORG-06`, `ORG-08`, `ORG-10`, `ORG-11`), the anonymous group budget (`ORG-03`), the pinned ice-breaker and "New to the group" (`ORG-20`), tips and places (`STU-15`, `ORG-15`, `ORG-16`), Cerchia recommendations (`STU-17`), group needs and days (`ORG-07`), costs and who owes whom (`STU-22`, `ORG-22`), the trip album (`STU-23`), rating a place and private reports (`ORG-23`), and "Cerchia only" plans (`ORG-21`).
+- Preview (phase 3, Partner, not saved yet): tabs Bookings, Calendar, Offers and Profile (conflict C-12). Group offers with days, group price, group size and a student preview (`PAR-03`, `PAR-15`); bookings with date, size, last day to cancel and size changes (`PAR-05`, `PAR-06`); paid places, and "Confirm" only when every place is paid (`PAR-08`, `PAR-09`, conflict C-10); verified students, members and ratings from other Partners, with no points or strikes (`PAR-10`, `PAR-11`, `PAR-12`, conflict C-07); house rules that the Organizer and each member accept (`PAR-13`, `PAR-14`, `PAR-15`, conflict C-08); groups per evening, waiting list and "Full this week" (`PAR-07`); rating a group and marking a no-show after the stay (`PAR-05` #3, `PAR-18`, conflict C-09); the Partner page, score and recommendations from students (`PAR-01`, `PAR-17`); and the Partner Convent, with no date yet (`PAR-19`). The Organizer books from the plan ("Book a Partner"). Bookings from other groups are examples.
+- Saved in Supabase (phase 4): the languages of a plan and a language filter in the feed (`STU-05`), five "this or that" questions on the profile and "You match with N people" on a plan (`STU-01`), and "Plan something again" with people from an ended trip (`STU-25`). That plan is published at once so the invitations can go out, so it is public.
+- Preview (phase 4, not saved yet): the vibe of a plan (`STU-11`), a reward for joining now (`STU-12`), a saving plan for a trip (`STU-14`), themed routes with walking directions from Google Maps (`STU-21`), local experiences (`STU-06`), home kits and the return reminder (`PAR-04`), trip days, booking links and closed days (`ORG-04`), photos and videos of a place (`ORG-17`), and come back offers after a stay (`PAR-16`).
+- Deferred: sharing to Ci sto from other apps (`STU-03`) needs a native share extension. Changing the look of the vibe (`STU-11`) needs a decision in the design system.
+- Reminders (`ORG-14` #3) show in the app only. There are no push notifications yet.
+- Not built yet from the Must stories: "Program updated" (`ORG-02` #2, conflict C-03) and real payments for deposits (`ORG-12`, `ORG-13`, conflict C-02).
