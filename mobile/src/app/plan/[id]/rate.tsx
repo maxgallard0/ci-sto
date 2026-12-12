@@ -1,11 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -14,6 +13,7 @@ import { Type } from '@/constants/typography';
 import { formatDay, getPlan, today } from '@/lib/plans';
 import { useLoad } from '@/lib/use-load';
 import { extrasStore } from '@/preview/plan-extras';
+import { loadMyRating, saveRating, sendReport } from '@/lib/plan-data';
 import { tripStore, type Rating } from '@/preview/trip';
 
 const SCORES: Rating['score'][] = [1, 2, 3, 4, 5];
@@ -22,16 +22,23 @@ const SCORES: Rating['score'][] = [1, 2, 3, 4, 5];
 export default function RateScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  useFocusEffect(
+    useCallback(() => {
+      loadMyRating(id).catch(() => {});
+    }, [id]),
+  );
   const store = tripStore.useSnapshot();
   const offers = extrasStore.useSnapshot().offers.filter((o) => o.planId === id);
   const rating = store.ratings[id];
   const reports = store.reports[id] ?? [];
-  const [place, setPlace] = useState(offers[0]?.partnerName ?? '');
+  const [placeInput, setPlace] = useState<string | null>(null);
   const [score, setScore] = useState<Rating['score'] | null>(null);
-  const [review, setReview] = useState('');
+  const [reviewInput, setReview] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [report, setReport] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const place = placeInput ?? rating?.place ?? offers[0]?.partnerName ?? '';
+  const review = reviewInput ?? rating?.review ?? '';
 
   if (loading && !data) {
     return (
@@ -51,35 +58,36 @@ export default function RateScreen() {
 
   const ended = data.plan.ends_on < today();
 
+  async function run(action: () => Promise<unknown>) {
+    setFormError(null);
+    try {
+      await action();
+      return true;
+    } catch {
+      setFormError('Could not save. Check your connection and try again.');
+      return false;
+    }
+  }
+
   function rate(value: Rating['score']) {
     if (!place.trim()) return setFormError('Write the name of the place first.');
-    setFormError(null);
     setScore(value);
-    tripStore.set((s) => ({
-      ...s,
-      ratings: { ...s.ratings, [id]: { score: value, place: place.trim(), review: review.trim(), at: new Date().toISOString() } },
-    }));
+    run(() => saveRating(id, { place: place.trim(), score: value, review: review.trim() }));
   }
 
   function saveReview() {
-    tripStore.set((s) => ({
-      ...s,
-      ratings: { ...s.ratings, [id]: { ...s.ratings[id], review: review.trim() } },
-    }));
+    const value = score ?? rating?.score;
+    if (!value) return;
+    run(() => saveRating(id, { place: place.trim() || rating!.place, score: value, review: review.trim() }));
   }
 
-  function sendReport() {
+  async function sendMyReport() {
     if (!report.trim()) return setFormError('Tell us what happened.');
-    setFormError(null);
-    tripStore.set((s) => ({
-      ...s,
-      reports: {
-        ...s.reports,
-        [id]: [...(s.reports[id] ?? []), { place: place.trim(), text: report.trim(), at: new Date().toISOString() }],
-      },
-    }));
-    setReport('');
-    setReporting(false);
+    if (!place.trim()) return setFormError('Write the name of the place first.');
+    if (await run(() => sendReport(id, place.trim(), report.trim()))) {
+      setReport('');
+      setReporting(false);
+    }
   }
 
   const current = score ?? rating?.score ?? null;
@@ -87,7 +95,6 @@ export default function RateScreen() {
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Ratings and reports are not sent yet." />
       <Text style={Type.title}>How did the place treat you?</Text>
       <TextField label="PLACE" value={place} onChangeText={setPlace} placeholder="Hostel Alpina" maxLength={60} />
       {formError ? <Notice>{formError}</Notice> : null}
@@ -110,7 +117,9 @@ export default function RateScreen() {
           </View>
           {current ? (
             <>
-              <Text style={styles.success}>Thanks. Other Organizers see your rating on the place&apos;s page.</Text>
+              <Text style={styles.success}>
+                Thanks. Your rating is saved. Places will see ratings when Partner accounts open.
+              </Text>
               <TextField
                 label="REVIEW (OPTIONAL)"
                 value={review}
@@ -136,9 +145,16 @@ export default function RateScreen() {
       ))}
       {reporting ? (
         <View style={styles.card}>
-          <TextField label="WHAT HAPPENED" value={report} onChangeText={setReport} placeholder="Our rooms were not ready" maxLength={1000} multiline />
+          <TextField
+            label="WHAT HAPPENED"
+            value={report}
+            onChangeText={setReport}
+            placeholder="Our rooms were not ready"
+            maxLength={1000}
+            multiline
+          />
           <View style={styles.row}>
-            <Button label="Send privately" onPress={sendReport} />
+            <Button label="Send privately" onPress={sendMyReport} />
             <Button label="Cancel" variant="text" onPress={() => setReporting(false)} />
           </View>
         </View>

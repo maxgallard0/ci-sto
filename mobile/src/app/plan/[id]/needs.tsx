@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { DateField } from '@/components/date-field';
 import { PersonRow } from '@/components/person-row';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { Colors, Fonts, Radius } from '@/constants/theme';
@@ -13,7 +12,9 @@ import { Type } from '@/constants/typography';
 import { formatDay, getPlan } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import { exampleNeeds, needsStore, summarizeNeeds, type Needs } from '@/preview/needs';
+import { Notice } from '@/components/notice';
+import { getMyDays, loadGroupNeeds, loadMyNeeds, saveMyDays } from '@/lib/plan-data';
+import { needsStore, summarizeNeeds, type Needs, type TripDates } from '@/preview/needs';
 
 /**
  * ORG-07: the Organizer sees food needs, allergies and who arrives late or
@@ -23,8 +24,20 @@ export default function NeedsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? '';
-  const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
+  const { data, error, loading, reload } = useLoad(
+    useCallback(async () => {
+      const plan = await getPlan(id, me);
+      await loadMyNeeds();
+      const isOrganizer = plan.plan.organizer_id === me;
+      return {
+        ...plan,
+        myDays: isOrganizer ? null : await getMyDays(id, me),
+        group: isOrganizer ? await loadGroupNeeds(id) : null,
+      };
+    }, [id, me]),
+  );
   const { mine, dates } = needsStore.useSnapshot();
+  const [message, setMessage] = useState<string | null>(null);
 
   if (loading && !data) {
     return (
@@ -45,19 +58,28 @@ export default function NeedsScreen() {
   const { plan, members } = data;
   const isOrganizer = plan.organizer_id === me;
   const myDates = dates[id] ?? { arrive: plan.starts_on, leave: plan.ends_on };
-  const setMyDates = (patch: Partial<typeof myDates>) =>
-    needsStore.set((s) => ({ ...s, dates: { ...s.dates, [id]: { ...myDates, ...patch } } }));
+  const setMyDates = (patch: Partial<TripDates>) => {
+    const next = { ...myDates, ...patch };
+    if (next.leave < next.arrive) next.leave = next.arrive;
+    setMessage(null);
+    saveMyDays(id, next).catch(() => setMessage('Could not save your days. Try again.'));
+  };
 
   if (!isOrganizer) {
     return (
       <Screen>
         <Button label="Close" variant="text" onPress={() => router.back()} />
-        <PreviewBanner note="Not saved yet." />
         <Text style={Type.title}>Your days and needs</Text>
         <Text style={Type.body}>The Organizer sees them, so they can plan beds and meals.</Text>
+        {message ? <Notice>{message}</Notice> : null}
         <View style={styles.row}>
           <View style={styles.half}>
-            <DateField label="I ARRIVE" value={myDates.arrive} onChange={(v) => setMyDates({ arrive: v })} min={plan.starts_on} />
+            <DateField
+              label="I ARRIVE"
+              value={myDates.arrive}
+              onChange={(v) => setMyDates({ arrive: v })}
+              min={plan.starts_on}
+            />
           </View>
           <View style={styles.half}>
             <DateField
@@ -80,15 +102,14 @@ export default function NeedsScreen() {
   }
 
   const going = members.filter((m) => m.status === 'accepted');
-  const needs: Needs[] = going.map((_, i) => exampleNeeds(i));
+  const none: Needs = { diets: [], allergies: '' };
+  const needs: Needs[] = going.map((m) => data.group?.get(m.user_id)?.needs ?? none);
   const summary = summarizeNeeds(needs);
-  const exampleDates = (i: number) =>
-    i % 3 === 1 ? { arrive: plan.starts_on, leave: plan.starts_on } : { arrive: plan.starts_on, leave: plan.ends_on };
+  const daysOf = (userId: string) => data.group?.get(userId)?.days ?? { arrive: plan.starts_on, leave: plan.ends_on };
 
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Other people's needs and days are examples." />
       <Text style={Type.title}>Group needs</Text>
       <View style={styles.card}>
         <Text style={styles.label}>Food</Text>
@@ -97,7 +118,7 @@ export default function NeedsScreen() {
       <Text style={styles.section}>Who is there when</Text>
       {going.length === 0 ? <Text style={Type.body}>Nobody has joined yet.</Text> : null}
       {going.map((m, i) => {
-        const d = exampleDates(i);
+        const d = daysOf(m.user_id);
         const partial = d.arrive !== plan.starts_on || d.leave !== plan.ends_on;
         const n = needs[i];
         const food = [...n.diets, ...(n.allergies ? [`${n.allergies} allergy`] : [])].join(' · ');
@@ -107,7 +128,9 @@ export default function NeedsScreen() {
             id={m.user_id}
             name={m.profile?.full_name}
             photo={m.profile?.avatar_url}
-            detail={[partial ? `${formatDay(d.arrive)} – ${formatDay(d.leave)}` : 'All days', food].filter(Boolean).join(' · ')}
+            detail={[partial ? `${formatDay(d.arrive)} – ${formatDay(d.leave)}` : 'All days', food]
+              .filter(Boolean)
+              .join(' · ')}
           />
         );
       })}

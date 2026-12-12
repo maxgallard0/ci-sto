@@ -6,7 +6,6 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { PersonRow } from '@/components/person-row';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -15,7 +14,8 @@ import { Type } from '@/constants/typography';
 import { formatDateRange, getPlan, type Member } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import { CHANGE_KINDS, exampleStillIn, newId, updateExtras, useExtras, type ChangeKind } from '@/preview/plan-extras';
+import { shareChange, usePlanData } from '@/lib/plan-data';
+import { CHANGE_KINDS, useExtras, type ChangeKind } from '@/preview/plan-extras';
 
 /**
  * ORG-19: the Organizer shares a change once. Big changes (dates or place) ask
@@ -26,7 +26,9 @@ export default function ShareChangeScreen() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  usePlanData(id);
   const changes = useExtras(id).changes ?? [];
+  const [saving, setSaving] = useState(false);
   const [kind, setKind] = useState<ChangeKind | null>(null);
   const [before, setBefore] = useState<string | null>(null);
   const [after, setAfter] = useState('');
@@ -60,7 +62,6 @@ export default function ShareChangeScreen() {
     return (
       <Screen>
         <Button label="Close" variant="text" onPress={() => router.back()} />
-        <PreviewBanner note="Other people's answers are examples." />
         <Text style={Type.title}>Changes</Text>
         {changes.length === 0 ? <Text style={Type.body}>You have not shared a change yet.</Text> : null}
         {changes.map((c) => (
@@ -78,39 +79,28 @@ export default function ShareChangeScreen() {
     );
   }
 
-  function share() {
+  async function share() {
     if (!kind) return setFormError('Choose what changed.');
     // ORG-19 #4: a place cannot be left empty.
     if (!after.trim()) return setFormError(kind === 'place' ? 'Write the new place.' : 'Write what it is now.');
     const big = CHANGE_KINDS.find((k) => k.key === kind)?.big ?? false;
-    updateExtras(id, (prev) => ({
-      ...prev,
-      changes: [
-        {
-          id: newId(),
-          kind,
-          before: beforeText.trim(),
-          after: after.trim(),
-          note: note.trim(),
-          big,
-          at: new Date().toISOString(),
-          answers: big ? exampleStillIn(going.map((m) => m.user_id)) : {},
-        },
-        ...(prev.changes ?? []),
-      ],
-    }));
+    setSaving(true);
+    try {
+      await shareChange(id, { kind, before: beforeText.trim(), after: after.trim(), note: note.trim(), big });
+    } catch {
+      setSaving(false);
+      return setFormError('Could not share it. Check your connection and try again.');
+    }
+    setSaving(false);
     router.replace({ pathname: '/plan/[id]/change', params: { id, view: 'answers' } });
   }
 
   const big = kind ? CHANGE_KINDS.find((k) => k.key === kind)?.big : false;
   return (
-    <Screen footer={<Button label="Share the change" onPress={share} />}>
+    <Screen footer={<Button label="Share the change" onPress={share} loading={saving} />}>
       <Button label="Cancel" variant="text" onPress={() => router.back()} />
-      <PreviewBanner />
       <Text style={Type.title}>Share a change</Text>
-      <Text style={Type.body}>
-        Post it once. It shows at the top of the plan for everyone who joined.
-      </Text>
+      <Text style={Type.body}>Post it once. It shows at the top of the plan for everyone who joined.</Text>
       <View style={styles.chips}>
         {CHANGE_KINDS.map((k) => (
           <Chip

@@ -13,34 +13,36 @@ import { Chip } from '@/components/chip';
 import { PreviewBanner } from '@/components/preview-banner';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius, TouchTarget } from '@/constants/theme';
-import { formatDateRange, formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
+import { supabase } from '@/lib/supabase';
+import { formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
 import { partnerStore, RULE_KEYS, RULE_LABELS, useBookings } from '@/preview/partner';
+import { answerStillIn } from '@/lib/plan-data';
+import { saveRecommendation } from '@/lib/trip';
 import { tripStore } from '@/preview/trip';
 import { groupStore, winner } from '@/preview/group';
+import { answerAgreement } from '@/lib/extras';
 import {
   AGREEMENT_PARTS,
   CHANGE_KINDS,
-  daysBetween,
   extrasStore,
   updateExtras,
   useExtras,
-  type Agreement,
+  type AgreementAnswer,
   type AgreementPart,
   type Deposit,
+  type SpendStyle,
 } from '@/preview/plan-extras';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 // ORG-01: label and options -------------------------------------------------
 
-export function SpendStyleBlock({ planId }: { planId: string }) {
-  const style = useExtras(planId).style;
+export function SpendStyleBlock({ style }: { style: SpendStyle | null }) {
   if (!style) return null;
   return (
     <View style={styles.block}>
       <View style={styles.row}>
         <Badge label={style.label} tone="lime" />
-        <Badge label="Preview" tone="ink" />
       </View>
       {style.options.length ? (
         <View style={styles.card}>
@@ -60,11 +62,6 @@ export function SpendStyleBlock({ planId }: { planId: string }) {
   );
 }
 
-/** ORG-01 #4: an option without a price blocks publishing. */
-export function missingOptionPrice(planId: string) {
-  return (extrasStore.get().plans[planId]?.style?.options ?? []).some((o) => o.priceCents === null);
-}
-
 // ORG-19: the change banner for people who joined --------------------------
 
 export function ChangeBanner({ planId, me, asOrganizer }: { planId: string; me: string; asOrganizer?: boolean }) {
@@ -73,18 +70,13 @@ export function ChangeBanner({ planId, me, asOrganizer }: { planId: string; me: 
   if (!latest) return null;
   const kind = CHANGE_KINDS.find((k) => k.key === latest.kind)?.label ?? 'Change';
   const answer = latest.answers[me];
-  const reply = (value: 'in' | 'out') =>
-    updateExtras(planId, (prev) => ({
-      ...prev,
-      changes: (prev.changes ?? []).map((c) =>
-        c.id === latest.id ? { ...c, answers: { ...c.answers, [me]: value } } : c,
-      ),
-    }));
+  const reply = (value: 'in' | 'out') => {
+    answerStillIn(planId, latest.id, value).catch(() => {});
+  };
   return (
     <View style={[styles.card, styles.highlight]}>
       <View style={styles.row}>
         <Badge label={`Changed: ${kind}`} tone="blue" />
-        <Badge label="Preview" tone="ink" />
       </View>
       <Text style={styles.strong}>
         {latest.before ? `${latest.before} → ` : ''}
@@ -115,41 +107,24 @@ export function ChangeBanner({ planId, me, asOrganizer }: { planId: string; me: 
 
 // ORG-05: the group OK, for people who joined ------------------------------
 
-function exampleAgreement(plan: Plan): Agreement {
-  return {
-    sentAt: new Date().toISOString(),
-    dates: formatDateRange(plan.starts_on, plan.ends_on),
-    days: daysBetween(plan.starts_on, plan.ends_on),
-    budgetCents: plan.price_cents,
-    stay: 'Hostel',
-    answers: {},
-    reminded: {},
-    closedAt: null,
-  };
-}
-
 export function AgreementCard({ plan, me, organizerName }: { plan: Plan; me: string; organizerName: string }) {
-  const stored = useExtras(plan.id).agreement;
-  const agreement = stored ?? exampleAgreement(plan);
-  const answer = agreement.answers[me];
+  const agreement = useExtras(plan.id).agreement;
   const [suggesting, setSuggesting] = useState(false);
   const [part, setPart] = useState<AgreementPart>('budget');
   const [comment, setComment] = useState('');
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!agreement) return null;
+  const answer = agreement.answers[me];
 
-  const save = (value: Agreement['answers'][string]) => {
-    updateExtras(plan.id, (prev) => {
-      const base = prev.agreement ?? agreement;
-      return {
-        ...prev,
-        agreement: { ...base, answers: { ...base.answers, [me]: value } },
-      };
-    });
-    setSuggesting(false);
+  const save = (value: AgreementAnswer) => {
+    setFailed(null);
+    answerAgreement(plan.id, value)
+      .then(() => setSuggesting(false))
+      .catch((e: Error) => setFailed(e.message));
   };
 
   return (
     <View style={styles.card}>
-      <PreviewBanner note={stored ? 'Not saved yet.' : 'Example request. Not saved yet.'} />
       <Text style={styles.title}>{organizerName} asks for your OK</Text>
       <InfoLine label="Dates" value={agreement.dates} />
       <InfoLine label="Number of days" value={String(agreement.days)} />
@@ -192,6 +167,7 @@ export function AgreementCard({ plan, me, organizerName }: { plan: Plan; me: str
           <Button label="Suggest a change" variant="text" onPress={() => setSuggesting(true)} />
         </View>
       )}
+      {failed ? <Text style={styles.meta}>{failed}</Text> : null}
     </View>
   );
 }
@@ -245,7 +221,15 @@ export function DepositCard({ plan, me }: { plan: Plan; me: string }) {
 
 // Organizer tools -----------------------------------------------------------
 
-export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: number }) {
+export function OrganizerTools({
+  plan,
+  goingCount,
+  onChanged,
+}: {
+  plan: Plan;
+  goingCount: number;
+  onChanged: () => void;
+}) {
   const extras = useExtras(plan.id);
   const agreement = extras.agreement;
   const okCount = agreement ? Object.values(agreement.answers).filter((a) => a.kind === 'ok').length : 0;
@@ -271,7 +255,7 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
       <ToolRow
         icon="pricetag-outline"
         title="Spending style"
-        detail={extras.style ? extras.style.label : 'Not set'}
+        detail={plan.spend_style ? plan.spend_style.label : 'Not set'}
         onPress={() => open('/plan/[id]/style')}
       />
       <ToolRow
@@ -311,12 +295,15 @@ export function OrganizerTools({ plan, goingCount }: { plan: Plan; goingCount: n
         onPress={() => router.push({ pathname: '/plan/[id]/book', params: { id: plan.id } })}
       />
       <ToolRow
-        icon={extras.cerchiaOnly ? 'lock-closed-outline' : 'people-outline'}
+        icon={plan.cerchia_only ? 'lock-closed-outline' : 'people-outline'}
         title="Who can join"
         detail={
-          extras.cerchiaOnly ? 'Only my Cerchia. Tap to open it to everyone.' : 'Anyone. Tap to keep it for my Cerchia.'
+          plan.cerchia_only ? 'Only my Cerchia. Tap to open it to everyone.' : 'Anyone. Tap to keep it for my Cerchia.'
         }
-        onPress={() => updateExtras(plan.id, (p) => ({ ...p, cerchiaOnly: !p.cerchiaOnly }))}
+        onPress={async () => {
+          await supabase.from('plans').update({ cerchia_only: !plan.cerchia_only }).eq('id', plan.id);
+          onChanged();
+        }}
       />
       <ToolRow
         icon="megaphone-outline"
@@ -524,23 +511,14 @@ export function CerchiaRecommendations({ planId, me }: { planId: string; me: str
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
   const save = () => {
-    tripStore.set((s) => ({
-      ...s,
-      recommendations: {
-        ...s.recommendations,
-        [planId]: [
-          ...(s.recommendations[planId] ?? []).filter((r) => r.byId !== me),
-          { byId: me, text: text.trim(), at: new Date().toISOString() },
-        ],
-      },
-    }));
-    setWriting(false);
+    saveRecommendation(planId, text.trim())
+      .then(() => setWriting(false))
+      .catch(() => {});
   };
   return (
     <View style={styles.block}>
       <View style={styles.row}>
         <Text style={styles.section}>Recommended by your Cerchia</Text>
-        <Badge label="Preview" tone="ink" />
       </View>
       {others.length === 0 ? <Text style={styles.meta}>No recommendations from your Cerchia yet</Text> : null}
       {mine && !writing ? (

@@ -5,7 +5,6 @@ import { Badge } from '@/components/badge';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { formatDateRange, formatPrice, type MemberStatus, type PlanCard as Card } from '@/lib/plans';
 import { joinWords } from '@/lib/interests';
-import { useExtras } from '@/preview/plan-extras';
 
 const memberLabel: Record<MemberStatus, string> = {
   requested: 'Request sent',
@@ -22,8 +21,7 @@ export function PlanCard({
   memberStatus?: MemberStatus;
   sharedInterests?: string[];
 }) {
-  const extras = useExtras(plan.id);
-  const style = extras.style;
+  const style = plan.spend_style;
   const going = plan.going_count === 1 ? '1 person going' : `${plan.going_count} people going`;
   return (
     <Pressable
@@ -33,7 +31,7 @@ export function PlanCard({
       <View style={styles.row}>
         <Badge label={plan.kind === 'trip' ? 'Trip' : 'Event'} tone="ink" />
         {plan.status === 'draft' ? <Badge label="Draft" tone="soft" /> : null}
-        {extras.cerchiaOnly ? <Badge label="Cerchia only" tone="soft" /> : null}
+        {plan.cerchia_only ? <Badge label="Cerchia only" tone="soft" /> : null}
         {memberStatus ? (
           <Badge
             label={memberLabel[memberStatus]}

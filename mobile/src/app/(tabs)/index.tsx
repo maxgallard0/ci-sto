@@ -16,7 +16,6 @@ import { LANGUAGES } from '@/lib/languages';
 import { listPublishedPlans } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import { extrasStore } from '@/preview/plan-extras';
 import { ExperienceCards } from '@/components/experience-cards';
 
 /** Plans feed. STU-02 #1: filter the feed by city. ORG-01 #3: search also matches spending styles. */
@@ -24,7 +23,6 @@ export default function PlansFeed() {
   const [city, setCity] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [language, setLanguage] = useState<string | null>(null);
-  const extras = extrasStore.useSnapshot().plans;
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const {
@@ -54,7 +52,7 @@ export default function PlansFeed() {
     .filter((plan) => !language || (plan.languages ?? []).includes(language))
     .filter((plan) => {
       if (!words) return true;
-      const style = extras[plan.id]?.style;
+      const style = plan.spend_style;
       const text = [plan.title, plan.city, style?.label, ...(style?.options ?? []).map((o) => o.label)]
         .join(' ')
         .toLowerCase();

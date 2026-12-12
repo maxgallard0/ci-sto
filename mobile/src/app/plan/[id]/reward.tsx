@@ -5,13 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts } from '@/constants/theme';
 import { Type } from '@/constants/typography';
-import { moreStore, setMore } from '@/preview/more';
-import { newId } from '@/preview/plan-extras';
+import { startReward, stopReward, usePlanReward } from '@/lib/extras';
+import { moreStore } from '@/preview/more';
 
 const DURATIONS = [
   { label: '2 hours', hours: 2 },
@@ -22,44 +21,41 @@ const DURATIONS = [
 /** STU-12: the Organizer sets a time-bound reward for saying "Ci sto" now, and the next one. */
 export default function RewardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  usePlanReward(id);
   const current = moreStore.useSnapshot().rewards[id];
-  const [text, setText] = useState(current?.text ?? '');
+  const [textInput, setText] = useState<string | null>(null);
   const [hours, setHours] = useState(2);
-  const [nextText, setNextText] = useState(current?.nextText ?? '');
+  const [nextInput, setNextText] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const text = textInput ?? current?.text ?? '';
+  const nextText = nextInput ?? current?.nextText ?? '';
+
+  async function act(action: () => Promise<void>) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await action();
+      router.back();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function save() {
     if (text.trim().length < 3) return setMessage('Write the reward, for example "a free beer crawl".');
     const endsAt = new Date(Date.now() + hours * 3600000).toISOString();
-    setMore((s) => ({
-      ...s,
-      rewards: {
-        ...s.rewards,
-        [id]: {
-          id: newId(),
-          text: text.trim(),
-          endsAt,
-          nextText: nextText.trim(),
-          nextAt: nextText.trim() ? endsAt : null,
-        },
-      },
-    }));
-    router.back();
+    act(() => startReward(id, text.trim(), endsAt, nextText.trim()));
   }
 
-  function stop() {
-    setMore((s) => {
-      const rest = { ...s.rewards };
-      delete rest[id];
-      return { ...s, rewards: rest };
-    });
-    router.back();
-  }
+  const stop = () => act(() => stopReward(id));
 
   return (
-    <Screen footer={<Button label="Start the reward" onPress={save} />}>
+    <Screen footer={<Button label="Start the reward" onPress={save} loading={busy} />}>
       <Button label="Cancel" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Not saved yet. Who pays for the reward is an open question." />
+      <Notice>Who pays for the reward is an open question.</Notice>
       <Text style={Type.title}>Reward for joining now</Text>
       <Text style={Type.body}>Students who say &quot;Ci sto&quot; before the time ends get it.</Text>
       <TextField label="REWARD" value={text} onChangeText={setText} placeholder="A free beer crawl" maxLength={80} />

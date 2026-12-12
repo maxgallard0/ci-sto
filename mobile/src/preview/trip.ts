@@ -5,6 +5,7 @@
  */
 import { createPreviewStore } from '@/preview/store';
 import { newId } from '@/preview/plan-extras';
+import type { Weekday } from '@/preview/partner';
 
 export const TIP_KINDS = ['Eat', 'Go out', 'See', 'Do'] as const;
 export type TipKind = (typeof TIP_KINDS)[number];
@@ -21,7 +22,19 @@ export type Tip = {
   createdAt: string;
 };
 
-export type Place = { id: string; planId: string; name: string; where: string; note: string; byName: string; tipId: string | null };
+export type Place = {
+  id: string;
+  planId: string;
+  name: string;
+  where: string;
+  note: string;
+  byName: string;
+  tipId: string | null;
+  /** ORG-04 */
+  bookingUrl: string;
+  closed: Weekday[];
+  free: Weekday[];
+};
 
 export type Cost = {
   id: string;

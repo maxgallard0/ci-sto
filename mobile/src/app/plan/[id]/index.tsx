@@ -15,14 +15,16 @@ import {
   Decisions,
   DepositCard,
   HouseRulesCard,
-  missingOptionPrice,
   OrganizerTools,
   PartnerOffers,
   SpendStyleBlock,
   TripHub,
 } from '@/components/plan-preview';
-import { useExtras } from '@/preview/plan-extras';
-import { claimReward, KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
+import { usePlanGroup } from '@/lib/group';
+import { usePlanTrip } from '@/lib/trip';
+import { usePlanData } from '@/lib/plan-data';
+import { missingOptionPrice, myReward, usePlanAgreement, usePlanReward } from '@/lib/extras';
+import { KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
 import { Screen } from '@/components/screen';
 import { SimilarPlans } from '@/components/similar-plans';
 import { ErrorState, Loading } from '@/components/state';
@@ -76,7 +78,11 @@ export default function PlanScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showPriceDetails, setShowPriceDetails] = useState(false);
-  const cerchiaOnly = useExtras(id).cerchiaOnly ?? false;
+  usePlanGroup(id);
+  usePlanTrip(id);
+  usePlanData(id);
+  usePlanAgreement(id);
+  usePlanReward(id);
 
   if (loading && !data) {
     return (
@@ -111,8 +117,9 @@ export default function PlanScreen() {
   const requests = members.filter((m) => m.status === 'requested');
   const mine = members.find((m) => m.user_id === userId);
   const isFull = plan.capacity !== null && going.length >= plan.capacity;
-  // ORG-21 (preview): only the Organizer's Cerchia can ask to join.
-  const closedToMe = cerchiaOnly && !isOrganizer && !cerchia.has(plan.organizer_id);
+  // ORG-21: only the Organizer's Cerchia and invited people can ask to join.
+  const cerchiaOnly = plan.cerchia_only;
+  const closedToMe = cerchiaOnly && !isOrganizer && !cerchia.has(plan.organizer_id) && !myInvite;
   // ORG-18 #1 and #3: the Organizer and accepted people are in the chat.
   const canChat = isOrganizer || mine?.status === 'accepted';
   // STU-04 #2, STU-07 #4: interests I share with each person.
@@ -123,13 +130,16 @@ export default function PlanScreen() {
   const groupInterests = countInterests([organizer?.interests, ...going.map((m) => m.profile?.interests)]);
   const hasPriceDetails = plan.price_includes.length > 0 || plan.price_excludes.length > 0;
 
-  async function run(action: () => PromiseLike<{ error: { message: string } | null }>, done?: () => string | null) {
+  async function run(
+    action: () => PromiseLike<{ error: { message: string } | null }>,
+    done?: () => string | null | Promise<string | null>,
+  ) {
     setBusy(true);
     setActionError(null);
     const { error: actionErr } = await action();
     setBusy(false);
     if (actionErr) setActionError(actionErr.message);
-    else if (done) setActionError(done());
+    else if (done) setActionError(await done());
     await reload();
   }
 
@@ -137,8 +147,8 @@ export default function PlanScreen() {
   const joinRequest = () =>
     run(
       () => supabase.from('plan_members').insert({ plan_id: plan.id }),
-      () => {
-        const reward = claimReward(plan.id, plan.title);
+      async () => {
+        const reward = await myReward(plan.id);
         return reward ? `Request sent. Your reward is saved in your profile: ${reward}.` : null;
       },
     );
@@ -159,7 +169,7 @@ export default function PlanScreen() {
     );
   const publish = () => {
     // ORG-01 #4
-    if (missingOptionPrice(plan.id)) {
+    if (missingOptionPrice(plan.spend_style)) {
       setActionError('Add a price to this option. Open "Spending style" to add it.');
       return;
     }
@@ -227,7 +237,7 @@ export default function PlanScreen() {
       <Text style={styles.meta}>
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
-      <SpendStyleBlock planId={plan.id} />
+      <SpendStyleBlock style={plan.spend_style} />
       {/* STU-01 #3, #4 */}
       {!isOrganizer && userId ? (
         answered(myAnswers) ? (
@@ -344,7 +354,9 @@ export default function PlanScreen() {
       {!isOrganizer && userId && plan.status === 'published' && mine?.status !== 'declined' ? (
         <CerchiaRecommendations planId={plan.id} me={userId} />
       ) : null}
-      {isOrganizer && plan.status === 'published' ? <OrganizerTools plan={plan} goingCount={going.length} /> : null}
+      {isOrganizer && plan.status === 'published' ? (
+        <OrganizerTools plan={plan} goingCount={going.length} onChanged={reload} />
+      ) : null}
       {mine?.status === 'accepted' && userId ? (
         <>
           <AgreementCard plan={plan} me={userId} organizerName={organizer?.full_name ?? 'The Organizer'} />

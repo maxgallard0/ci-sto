@@ -7,7 +7,6 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { PlaceExtras } from '@/components/place-extras';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -18,7 +17,8 @@ import { getPlan } from '@/lib/plans';
 import { getMyProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import { mapsUrl, newId, TIP_KINDS, tripStore, type Place, type Tip, type TipKind } from '@/preview/trip';
+import { addPlace, addTip, askForTips, usePlanTrip } from '@/lib/trip';
+import { mapsUrl, TIP_KINDS, tripStore, type TipKind } from '@/preview/trip';
 
 /**
  * Tips and places for a plan.
@@ -35,6 +35,7 @@ export default function TipsScreen() {
       return { ...plan, cerchiaCount: cerchia.members.length, myName: profile.full_name ?? 'You' };
     }, [id, me]),
   );
+  usePlanTrip(id);
   const store = tripStore.useSnapshot();
   const [adding, setAdding] = useState<'tip' | 'place' | null>(null);
   const [name, setName] = useState('');
@@ -75,30 +76,28 @@ export default function TipsScreen() {
     setFormError(null);
   }
 
-  function save() {
+  async function run(action: () => Promise<unknown>, done?: string) {
+    setMessage(null);
+    try {
+      await action();
+      if (done) setMessage(done);
+      return true;
+    } catch {
+      setFormError('Could not save. Check your connection and try again.');
+      return false;
+    }
+  }
+
+  async function save() {
     if (name.trim().length < 2) return setFormError('Write the name of the place.');
     if (adding === 'tip') {
       if (!comment.trim()) return setFormError('Say in a few words why you recommend it.');
-      const tip: Tip = {
-        id: newId(),
-        city: plan.city,
-        name: name.trim(),
-        comment: comment.trim(),
-        where: where.trim(),
-        kind,
-        byId: me,
-        byName: data!.myName,
-        createdAt: new Date().toISOString(),
-      };
-      tripStore.set((s) => ({ ...s, tips: [tip, ...s.tips] }));
+      const tip = { city: plan.city, name: name.trim(), comment: comment.trim(), where: where.trim(), kind };
+      if (await run(() => addTip(id, tip))) reset();
     } else {
-      addPlace({ name: name.trim(), where: where.trim(), note: comment.trim(), tipId: null });
+      const place = { name: name.trim(), where: where.trim(), note: comment.trim(), tipId: null };
+      if (await run(() => addPlace(id, place))) reset();
     }
-    reset();
-  }
-
-  function addPlace(p: Pick<Place, 'name' | 'where' | 'note' | 'tipId'>) {
-    tripStore.set((s) => ({ ...s, places: [...s.places, { ...p, id: newId(), planId: id, byName: data!.myName }] }));
   }
 
   function ask() {
@@ -107,8 +106,8 @@ export default function TipsScreen() {
       setMessage('Nobody is in your Cerchia yet. You see tips from locals here when there are some.');
       return;
     }
-    tripStore.set((s) => ({ ...s, asked: { ...s.asked, [id]: new Date().toISOString() } }));
-    setMessage(
+    run(
+      () => askForTips(id),
       `Your question went to the ${data!.cerchiaCount} ${data!.cerchiaCount === 1 ? 'person' : 'people'} in your Cerchia. Their answers show here with their name.`,
     );
   }
@@ -116,7 +115,6 @@ export default function TipsScreen() {
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Tips and places are not saved yet." />
       <Text style={Type.title}>Tips and places</Text>
       <Text style={Type.body}>Places in {plan.city} that people you trust recommend.</Text>
       {message ? <Notice>{message}</Notice> : null}
@@ -175,7 +173,7 @@ export default function TipsScreen() {
             variant="text"
             onPress={() => Linking.openURL(mapsUrl(p.name, p.where || plan.city))}
           />
-          <PlaceExtras placeId={p.id} isOrganizer={isOrganizer} />
+          <PlaceExtras place={p} me={me} isOrganizer={isOrganizer} />
         </View>
       ))}
       {isOrganizer && !adding ? <Button label="Add a place" variant="text" onPress={() => setAdding('place')} /> : null}
@@ -209,7 +207,9 @@ export default function TipsScreen() {
                   variant="text"
                   disabled={inPlan}
                   onPress={() =>
-                    addPlace({ name: t.name, where: t.where, note: `Recommended by ${t.byName}`, tipId: t.id })
+                    run(() =>
+                      addPlace(id, { name: t.name, where: t.where, note: `Recommended by ${t.byName}`, tipId: t.id }),
+                    )
                   }
                 />
               ) : null}

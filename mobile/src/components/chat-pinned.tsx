@@ -4,32 +4,32 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
+import { Notice } from '@/components/notice';
 import { Button } from '@/components/button';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { saveIcebreaker, usePlanGroup } from '@/lib/group';
 import { groupStore, isClosed, timeLeft, usePolls, winner } from '@/preview/group';
 
 /**
- * Pinned at the top of the plan chat (preview): the Organizer's ice-breaker
+ * Pinned at the top of the plan chat: the Organizer's ice-breaker
  * (STU-19 #3, ORG-20 #4) and the group's polls (STU-20).
  */
 export function ChatPinned({ planId, isOrganizer }: { planId: string; isOrganizer: boolean }) {
+  usePlanGroup(planId);
   const icebreaker = groupStore.useSnapshot().icebreakers[planId];
   const polls = usePolls(planId);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const open = polls.filter((p) => !isClosed(p));
   const lastClosed = polls.find((p) => isClosed(p) && p.kind !== 'budget');
   const lastWinner = lastClosed ? winner(lastClosed) : null;
 
   function pin() {
     const value = text.trim();
-    groupStore.set((s) => {
-      const icebreakers = { ...s.icebreakers };
-      if (value) icebreakers[planId] = value;
-      else delete icebreakers[planId];
-      return { ...s, icebreakers };
-    });
-    setEditing(false);
+    saveIcebreaker(planId, value || null)
+      .then(() => setEditing(false))
+      .catch(() => setError('Could not pin it. Try again.'));
   }
 
   return (
@@ -38,7 +38,6 @@ export function ChatPinned({ planId, isOrganizer }: { planId: string; isOrganize
         <View style={styles.icebreaker}>
           <View style={styles.row}>
             <Badge label="Ice-breaker" tone="lime" />
-            <Badge label="Preview" tone="ink" />
           </View>
           <Text style={styles.icebreakerText}>{icebreaker}</Text>
         </View>
@@ -58,6 +57,7 @@ export function ChatPinned({ planId, isOrganizer }: { planId: string; isOrganize
             <Button label="Pin" onPress={pin} />
             <Button label="Cancel" variant="text" onPress={() => setEditing(false)} />
           </View>
+          {error ? <Notice>{error}</Notice> : null}
         </View>
       ) : null}
       {open.map((p) => (

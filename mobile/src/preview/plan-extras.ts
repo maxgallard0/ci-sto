@@ -1,12 +1,9 @@
 /**
- * Preview data for phase 1: spending style (ORG-01), group OK (ORG-05),
- * deposit (ORG-12, ORG-13), shared changes (ORG-19) and Partner offers (PAR-02).
- *
- * Nothing here is saved in Supabase yet. It lives in memory on this phone.
- * The Organizer's view starts empty: the Organizer sets everything up.
- * Other people's answers are examples, so the Organizer can see how the
- * screens look with a group. A member's view shows an example request when
- * the Organizer has not set one up on this phone.
+ * Types and cache for the plan's extras.
+ * Saved in Supabase: spending style (ORG-01, on the plan), group OK (ORG-05, src/lib/extras.ts)
+ * and shared changes (ORG-19, src/lib/plan-data.ts).
+ * Still a preview, in memory on this phone: the deposit (ORG-12, ORG-13; no real payments
+ * while conflict C-02 is open) and Partner offers (PAR-02).
  */
 import { createPreviewStore } from '@/preview/store';
 
@@ -93,8 +90,6 @@ export type PlanExtras = {
   agreement?: Agreement;
   deposit?: Deposit;
   changes?: PlanChange[];
-  /** ORG-21: only the Organizer's Cerchia can ask to join. */
-  cerchiaOnly?: boolean;
 };
 
 type State = {
@@ -119,17 +114,7 @@ export function newId() {
 }
 
 // Example answers ------------------------------------------------------------
-// The same pattern every time: the 1st person says yes, the 2nd something else, the 3rd has not answered.
-
-export function exampleAgreementAnswers(others: string[]): Record<string, AgreementAnswer> {
-  const answers: Record<string, AgreementAnswer> = {};
-  others.forEach((id, i) => {
-    const s = i % 3;
-    if (s === 0) answers[id] = { kind: 'ok' };
-    if (s === 1) answers[id] = { kind: 'change', part: 'budget', comment: 'Could we keep it under €150?' };
-  });
-  return answers;
-}
+// The same pattern every time: the 1st and 2nd people paid, the 3rd has not.
 
 export function examplePaid(others: string[]): Record<string, string> {
   const paid: Record<string, string> = {};
@@ -138,14 +123,6 @@ export function examplePaid(others: string[]): Record<string, string> {
     if (i % 3 !== 2) paid[id] = now;
   });
   return paid;
-}
-
-export function exampleStillIn(others: string[]): Record<string, 'in' | 'out'> {
-  const answers: Record<string, 'in' | 'out'> = {};
-  others.forEach((id, i) => {
-    if (i % 3 === 0) answers[id] = 'in';
-  });
-  return answers;
 }
 
 // Helpers --------------------------------------------------------------------

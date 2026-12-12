@@ -13,7 +13,8 @@ import { Type } from '@/constants/typography';
 import { LANGUAGES, MAX_LANGUAGES } from '@/lib/languages';
 import { formatDateRange, parseIsoDate, today, toList } from '@/lib/plans';
 import { supabase } from '@/lib/supabase';
-import { exampleStillIn, newId, updateExtras, type PlanChange } from '@/preview/plan-extras';
+import { shareChange } from '@/lib/plan-data';
+import { type PlanChange } from '@/preview/plan-extras';
 
 /**
  * ORG-19 #1 and #2 (preview): when the Organizer changes the dates or the
@@ -36,16 +37,7 @@ async function recordBigChanges(
   }
   if (before.city !== after.city) found.push({ kind: 'place', before: before.city, after: after.city });
   if (!found.length) return;
-  const { data } = await supabase.from('plan_members').select('user_id').eq('plan_id', planId).eq('status', 'accepted');
-  const others = (data ?? []).map((r) => r.user_id as string);
-  const at = new Date().toISOString();
-  updateExtras(planId, (prev) => ({
-    ...prev,
-    changes: [
-      ...found.map((c) => ({ ...c, id: newId(), note: '', big: true, at, answers: exampleStillIn(others) })),
-      ...(prev.changes ?? []),
-    ],
-  }));
+  for (const c of found) await shareChange(planId, { ...c, note: '', big: true });
 }
 
 type Errors = Partial<Record<'title' | 'city' | 'starts' | 'ends' | 'price' | 'capacity', string>>;
@@ -138,7 +130,7 @@ export default function PlanForm() {
       setSaveError('Could not save the plan. Try again.');
       return;
     }
-    if (editing && original) recordBigChanges(id!, original, values);
+    if (editing && original) await recordBigChanges(id!, original, values).catch(() => {});
     if (editing) router.back();
     else router.replace({ pathname: '/plan/[id]', params: { id: result.data.id } });
   }

@@ -5,7 +5,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -15,7 +14,8 @@ import { formatPrice, getPlan, today } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
 import { parsePrice } from '@/preview/plan-extras';
-import { balances, newId, settle, tripStore } from '@/preview/trip';
+import { addCost, settleMyShare, usePlanData } from '@/lib/plan-data';
+import { balances, settle, tripStore } from '@/preview/trip';
 
 /** STU-22, ORG-22: add shared costs, split them equally and see who owes whom. */
 export default function CostsScreen() {
@@ -23,7 +23,9 @@ export default function CostsScreen() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
+  usePlanData(id);
   const allCosts = tripStore.useSnapshot().costs;
+  const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -49,7 +51,9 @@ export default function CostsScreen() {
   const { plan, members, organizer } = data;
   const people = [
     { id: plan.organizer_id, name: organizer?.full_name ?? 'Organizer' },
-    ...members.filter((m) => m.status === 'accepted').map((m) => ({ id: m.user_id, name: m.profile?.full_name ?? 'New member' })),
+    ...members
+      .filter((m) => m.status === 'accepted')
+      .map((m) => ({ id: m.user_id, name: m.profile?.full_name ?? 'New member' })),
   ];
   const nameOf = (userId: string) => (userId === me ? 'You' : (people.find((p) => p.id === userId)?.name ?? 'Someone'));
   const costs = allCosts.filter((c) => c.planId === id);
@@ -58,28 +62,20 @@ export default function CostsScreen() {
   const mine = payments.filter((p) => p.from === me || p.to === me);
   const ended = plan.ends_on < today();
 
-  function save() {
+  async function save() {
     const cents = parsePrice(amount);
     // ORG-22 #4, STU-22 #3
     if (!cents) return setFormError('Write the amount.');
     if (!description.trim()) return setFormError('Write what it was for.');
     if (chosen.length === 0) return setFormError('Choose at least one person.');
-    tripStore.set((s) => ({
-      ...s,
-      costs: [
-        {
-          id: newId(),
-          planId: id,
-          paidBy: me,
-          amountCents: cents,
-          description: description.trim(),
-          sharedWith: chosen,
-          settled: [],
-          createdAt: new Date().toISOString(),
-        },
-        ...s.costs,
-      ],
-    }));
+    setSaving(true);
+    try {
+      await addCost(id, { amountCents: cents, description: description.trim(), sharedWith: chosen });
+    } catch {
+      setSaving(false);
+      return setFormError('Could not save. Check your connection and try again.');
+    }
+    setSaving(false);
     setAdding(false);
     setAmount('');
     setDescription('');
@@ -88,16 +84,13 @@ export default function CostsScreen() {
   }
 
   const markPaid = (costId: string) =>
-    tripStore.set((s) => ({
-      ...s,
-      costs: s.costs.map((c) => (c.id === costId ? { ...c, settled: [...c.settled, me] } : c)),
-    }));
+    settleMyShare(id, costId).catch(() => setFormError('Could not save. Check your connection and try again.'));
 
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Costs are not saved yet. No money moves in the app." />
       <Text style={Type.title}>Costs</Text>
+      <Text style={Type.body}>No money moves in the app. Pay each other as you like.</Text>
 
       {/* STU-22 #2, #4 */}
       <View style={styles.card}>
@@ -120,8 +113,20 @@ export default function CostsScreen() {
       {adding ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Add a cost you paid</Text>
-          <TextField label="AMOUNT (€)" value={amount} onChangeText={setAmount} placeholder="42,50" keyboardType="decimal-pad" />
-          <TextField label="FOR" value={description} onChangeText={setDescription} placeholder="Groceries" maxLength={60} />
+          <TextField
+            label="AMOUNT (€)"
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="42,50"
+            keyboardType="decimal-pad"
+          />
+          <TextField
+            label="FOR"
+            value={description}
+            onChangeText={setDescription}
+            placeholder="Groceries"
+            maxLength={60}
+          />
           <Text style={styles.label}>SHARED WITH</Text>
           <View style={styles.chips}>
             {people.map((p) => (
@@ -129,7 +134,9 @@ export default function CostsScreen() {
                 key={p.id}
                 label={nameOf(p.id)}
                 selected={chosen.includes(p.id)}
-                onPress={() => setSelected(chosen.includes(p.id) ? chosen.filter((x) => x !== p.id) : [...chosen, p.id])}
+                onPress={() =>
+                  setSelected(chosen.includes(p.id) ? chosen.filter((x) => x !== p.id) : [...chosen, p.id])
+                }
               />
             ))}
           </View>
@@ -138,7 +145,7 @@ export default function CostsScreen() {
           ) : null}
           {formError ? <Notice>{formError}</Notice> : null}
           <View style={styles.row}>
-            <Button label="Save" onPress={save} />
+            <Button label="Save" onPress={save} loading={saving} />
             <Button label="Cancel" variant="text" onPress={() => setAdding(false)} />
           </View>
         </View>

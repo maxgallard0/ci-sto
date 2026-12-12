@@ -1,19 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts } from '@/constants/theme';
 import { Type } from '@/constants/typography';
-import { getPlan } from '@/lib/plans';
-import { useSession } from '@/lib/session';
-import { useLoad } from '@/lib/use-load';
-import { addPoll, DEADLINES, exampleBudgets, exampleVotes, type PollKind } from '@/preview/group';
+import { createPoll } from '@/lib/group';
+import { DEADLINES, type PollKind } from '@/preview/group';
 import { newId } from '@/preview/plan-extras';
 
 const copy = {
@@ -38,9 +35,6 @@ const copy = {
 export default function NewPollScreen() {
   const { id, kind: rawKind } = useLocalSearchParams<{ id: string; kind?: string }>();
   const kind: PollKind = rawKind === 'activities' || rawKind === 'budget' ? rawKind : 'choice';
-  const { session } = useSession();
-  const me = session?.user.id ?? '';
-  const { data } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
   const [question, setQuestion] = useState(kind === 'choice' ? '' : copy[kind].question);
   const [options, setOptions] = useState<{ id: string; label: string }[]>(
     kind === 'choice'
@@ -53,39 +47,35 @@ export default function NewPollScreen() {
   const [allowSkip, setAllowSkip] = useState(kind === 'choice');
   const [hours, setHours] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  // Everyone in the plan except me: the Organizer and the people who joined.
-  const others = data
-    ? [data.plan.organizer_id, ...data.members.filter((m) => m.status === 'accepted').map((m) => m.user_id)].filter(
-        (x) => x !== me,
-      )
-    : [];
-
-  function create() {
+  async function create() {
     const filled = options.map((o) => ({ ...o, label: o.label.trim() })).filter((o) => o.label);
     if (question.trim().length < 3) return setFormError('Write the question.');
     if (kind === 'choice' && filled.length < 2) return setFormError('Add at least two options.');
-    const maxPicks = kind === 'activities' ? 3 : 1;
-    const ids = filled.map((o) => o.id);
-    addPoll({
-      planId: id,
-      kind,
-      question: question.trim(),
-      options: filled.map((o) => ({ ...o, by: me })),
-      allowSkip,
-      deadline: hours === null ? null : new Date(Date.now() + hours * 3_600_000).toISOString(),
-      maxPicks,
-      createdBy: me,
-      votes: ids.length ? exampleVotes(others, ids, allowSkip, maxPicks) : {},
-      budgets: kind === 'budget' ? exampleBudgets(others) : {},
-    });
-    router.back();
+    setSaving(true);
+    setFormError(null);
+    try {
+      await createPoll({
+        planId: id,
+        kind,
+        question: question.trim(),
+        options: filled,
+        allowSkip,
+        deadline: hours === null ? null : new Date(Date.now() + hours * 3_600_000).toISOString(),
+        maxPicks: kind === 'activities' ? 3 : 1,
+      });
+      router.back();
+    } catch {
+      setFormError('Could not post it. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <Screen footer={<Button label="Post to the group" onPress={create} />}>
+    <Screen footer={<Button label="Post to the group" onPress={create} loading={saving} />}>
       <Button label="Cancel" variant="text" onPress={() => router.back()} />
-      <PreviewBanner />
       <Text style={Type.title}>{copy[kind].title}</Text>
       <Text style={Type.body}>{copy[kind].body}</Text>
       <TextField
