@@ -47,30 +47,25 @@ The app uses [Supabase](https://supabase.com) for accounts and data.
 - Each new user gets a row in `profiles`.
 - In the Supabase dashboard, the "Magic Link" email template must show the code: `{{ .Token }}`.
 
-## Build and ship to iPhone (TestFlight)
+## Ship to iPhone with TestFlight
 
-Max builds the app with Xcode and his Apple Developer account. This needs a Mac with Xcode (from the App Store), Node.js and CocoaPods (`brew install cocoapods`).
+GitHub builds the app and uploads it to TestFlight, the same way as the DRIs app. The workflow is `.github/workflows/ios-testflight.yml`. It runs on every merge to `main` that changes `mobile/`, and by hand from **Actions**, **iOS TestFlight**, **Run workflow**. Nobody needs a Mac.
 
-1. In `mobile/`, install the packages and make sure `.env` has the Supabase URL and publishable key (see "Backend: Supabase" above).
+### One-time setup (Max)
 
-```bash
-npm install
-```
+1. In the Apple Developer site, **Certificates, Identifiers & Profiles**, **Identifiers**: register the App ID with the bundle ID from `app.json` (`com.cisto.app`). It cannot change after the first upload.
+2. In [App Store Connect](https://appstoreconnect.apple.com): **Apps**, **+**, **New App**, iOS, with that bundle ID. The app name must be free in the App Store.
+3. In this repository on GitHub: **Settings**, **Environments**, **New environment**, named `testflight`. Under **Deployment branches**, allow only `main`. Add:
+   - Secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_PRIVATE_KEY`. The App Store Connect API key is for the whole account, so the DRIs key works. Copy the private key with `pbcopy < ~/Downloads/AuthKey_<KEY_ID>.p8` so it pastes whole.
+   - Variable `APPLE_TEAM_ID`, the team ID of the Apple Developer account.
+4. Run the workflow once by hand. After 10–30 minutes the build is in App Store Connect under **TestFlight**.
+5. In TestFlight, create an internal group and add the testers. Internal testers (people in the App Store Connect team, up to 100) install at once. External testers need a beta review by Apple the first time, usually about a day.
 
-2. Generate the iOS project. The `ios/` folder is generated from `app.json`. Do not commit it or edit it by hand: run this again after you change `app.json` or add a package with native code.
+Without the secrets, the workflow stops at the start and says what is missing in the run summary.
 
-```bash
-npx expo prebuild --platform ios --clean
-```
+### Build by hand with Xcode
 
-3. Open the `.xcworkspace` file in `ios/` with Xcode (not the `.xcodeproj`).
-4. Select the app target, then **Signing & Capabilities**: turn on "Automatically manage signing" and choose your Apple Developer team.
-5. In [App Store Connect](https://appstoreconnect.apple.com), create the app once: **Apps**, **+**, **New App**, with the bundle ID from `app.json`.
-6. In Xcode, under **General**, check the version (`1.0.0`) and raise the build number for every upload (1, 2, 3 ...).
-7. Choose **Any iOS Device (arm64)** as the destination, then **Product**, **Archive**. When it finishes, the Organizer opens: **Distribute App**, **App Store Connect**, **Upload**.
-8. After 10–30 minutes the build is in App Store Connect under **TestFlight**. Internal testers (people in the App Store Connect team, up to 100) can install it at once. External testers need a beta review by Apple the first time, usually about a day.
-
-EAS (Expo's cloud build, `eas.json`) is the other way. It uses the same Apple Developer account and does not need a Mac.
+On a Mac with Xcode and CocoaPods, in `mobile/`: run `npm install`, then `npx expo prebuild --platform ios --clean`. Open `ios/Cisto.xcworkspace`, choose your team under **Signing & Capabilities**, raise the build number, then **Product**, **Archive**, **Distribute App**, **App Store Connect**. The `ios/` folder is generated from `app.json`: do not commit it, and do not commit the change prebuild makes to `package.json`.
 
 ## Open questions
 
