@@ -138,14 +138,6 @@ export function examplePaid(others: string[]): Record<string, string> {
   return paid;
 }
 
-export function exampleStillIn(others: string[]): Record<string, 'in' | 'out'> {
-  const answers: Record<string, 'in' | 'out'> = {};
-  others.forEach((id, i) => {
-    if (i % 3 === 0) answers[id] = 'in';
-  });
-  return answers;
-}
-
 // Helpers --------------------------------------------------------------------
 
 export function daysBetween(start: string, end: string) {

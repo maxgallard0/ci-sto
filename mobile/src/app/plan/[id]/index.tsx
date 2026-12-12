@@ -23,6 +23,7 @@ import {
 } from '@/components/plan-preview';
 import { usePlanGroup } from '@/lib/group';
 import { usePlanTrip } from '@/lib/trip';
+import { usePlanData } from '@/lib/plan-data';
 import { claimReward, KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
 import { Screen } from '@/components/screen';
 import { SimilarPlans } from '@/components/similar-plans';
@@ -79,6 +80,7 @@ export default function PlanScreen() {
   const [showPriceDetails, setShowPriceDetails] = useState(false);
   usePlanGroup(id);
   usePlanTrip(id);
+  usePlanData(id);
 
   if (loading && !data) {
     return (

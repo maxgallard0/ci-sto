@@ -16,6 +16,7 @@ import { Colors, Fonts, Radius, TouchTarget } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { formatDateRange, formatDay, formatPrice, today, toIsoDate, type Plan } from '@/lib/plans';
 import { partnerStore, RULE_KEYS, RULE_LABELS, useBookings } from '@/preview/partner';
+import { answerStillIn } from '@/lib/plan-data';
 import { saveRecommendation } from '@/lib/trip';
 import { tripStore } from '@/preview/trip';
 import { groupStore, winner } from '@/preview/group';
@@ -75,18 +76,13 @@ export function ChangeBanner({ planId, me, asOrganizer }: { planId: string; me: 
   if (!latest) return null;
   const kind = CHANGE_KINDS.find((k) => k.key === latest.kind)?.label ?? 'Change';
   const answer = latest.answers[me];
-  const reply = (value: 'in' | 'out') =>
-    updateExtras(planId, (prev) => ({
-      ...prev,
-      changes: (prev.changes ?? []).map((c) =>
-        c.id === latest.id ? { ...c, answers: { ...c.answers, [me]: value } } : c,
-      ),
-    }));
+  const reply = (value: 'in' | 'out') => {
+    answerStillIn(planId, latest.id, value).catch(() => {});
+  };
   return (
     <View style={[styles.card, styles.highlight]}>
       <View style={styles.row}>
         <Badge label={`Changed: ${kind}`} tone="blue" />
-        <Badge label="Preview" tone="ink" />
       </View>
       <Text style={styles.strong}>
         {latest.before ? `${latest.before} → ` : ''}
