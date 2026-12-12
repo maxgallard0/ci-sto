@@ -7,18 +7,16 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { getPlan } from '@/lib/plans';
-import { getMyProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import { moreStore, setMore, walkUrl, type Route } from '@/preview/more';
-import { newId } from '@/preview/plan-extras';
+import { chooseRoute, createRoute, goToStop, usePlanRoutes } from '@/lib/extras';
+import { moreStore, walkUrl } from '@/preview/more';
 import { usePlanTrip } from '@/lib/trip';
 import { tripStore } from '@/preview/trip';
 
@@ -30,12 +28,8 @@ export default function RoutesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? '';
-  const { data, error, loading, reload } = useLoad(
-    useCallback(async () => {
-      const [plan, profile] = await Promise.all([getPlan(id, me), getMyProfile(me)]);
-      return { ...plan, myName: profile.full_name ?? 'You' };
-    }, [id, me]),
-  );
+  const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id, me), [id, me]));
+  usePlanRoutes(id, me);
   const { routes: all, progress } = moreStore.useSnapshot();
   const routes = all[id] ?? [];
   usePlanTrip(id);
@@ -45,6 +39,7 @@ export default function RoutesScreen() {
   const [theme, setTheme] = useState('');
   const [stops, setStops] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   if (loading && !data) {
     return (
@@ -62,25 +57,29 @@ export default function RoutesScreen() {
     );
   }
 
-  const { plan, myName } = data;
-  const setRoutes = (update: (r: Route[]) => Route[]) =>
-    setMore((s) => ({ ...s, routes: { ...s.routes, [id]: update(s.routes[id] ?? []) } }));
+  const { plan } = data;
+  const fail = (e: Error) => setMessage(e.message);
 
-  function create() {
+  async function create() {
     if (theme.trim().length < 3) return setMessage('Write the theme, for example "Brutalist buildings".');
-    const route: Route = { id: newId(), theme: theme.trim(), stops, people: { [me]: myName }, createdBy: myName };
-    setRoutes((r) => [...r, route]);
-    setOpen(route.id);
-    setAdding(false);
-    setTheme('');
-    setStops([]);
-    setMessage(null);
+    setBusy(true);
+    try {
+      const routeId = await createRoute(id, me, theme.trim(), stops);
+      setOpen(routeId);
+      setAdding(false);
+      setTheme('');
+      setStops([]);
+      setMessage(null);
+    } catch (e) {
+      fail(e as Error);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Not saved yet." />
       <Text style={Type.title}>Routes</Text>
       <Text style={Type.body}>Choose a theme and walk the places in order, even when the group splits up.</Text>
 
@@ -103,15 +102,7 @@ export default function RoutesScreen() {
               {others.length ? ` · Also going: ${others.join(', ')}` : ''}
             </Text>
             {!mine ? (
-              <Button
-                label="Choose this theme"
-                variant="text"
-                onPress={() =>
-                  setRoutes((list) =>
-                    list.map((x) => (x.id === r.id ? { ...x, people: { ...x.people, [me]: myName } } : x)),
-                  )
-                }
-              />
+              <Button label="Choose this theme" variant="text" onPress={() => chooseRoute(id, me, r.id).catch(fail)} />
             ) : null}
             {r.stops.length === 0 ? (
               <>
@@ -146,10 +137,7 @@ export default function RoutesScreen() {
                     ) : (
                       <Text style={styles.meta}>This is the last stop.</Text>
                     )}
-                    <Button
-                      label="I finished this stop"
-                      onPress={() => setMore((s) => ({ ...s, progress: { ...s.progress, [r.id]: at + 1 } }))}
-                    />
+                    <Button label="I finished this stop" onPress={() => goToStop(id, me, r.id, at + 1).catch(fail)} />
                   </>
                 )}
               </View>
@@ -189,7 +177,7 @@ export default function RoutesScreen() {
               })}
             </View>
           )}
-          <Button label="Start the theme" onPress={create} />
+          <Button label="Start the theme" onPress={create} loading={busy} />
           <Button label="Cancel" variant="text" onPress={() => setAdding(false)} />
         </View>
       ) : (

@@ -1,7 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
+import { loadPlaceMedia } from '@/lib/extras';
 import { supabase } from '@/lib/supabase';
+import type { Weekday } from '@/preview/partner';
 import { tripStore, type Place, type Tip, type TipKind } from '@/preview/trip';
 
 /**
@@ -29,6 +31,9 @@ type PlaceRow = {
   location: string;
   note: string;
   tip_id: string | null;
+  booking_url: string;
+  closed: Weekday[];
+  free: Weekday[];
   author: { full_name: string | null } | null;
 };
 
@@ -51,7 +56,7 @@ export async function loadTrip(planId: string) {
       .order('created_at', { ascending: false }),
     supabase
       .from('plan_places')
-      .select('id, plan_id, name, location, note, tip_id, author:profiles (full_name)')
+      .select('id, plan_id, name, location, note, tip_id, booking_url, closed, free, author:profiles (full_name)')
       .eq('plan_id', planId)
       .order('created_at'),
     supabase.from('plan_recommendations').select('author_id, text, updated_at').eq('plan_id', planId),
@@ -79,6 +84,9 @@ export async function loadTrip(planId: string) {
     note: p.note,
     byName: nameOf(p.author),
     tipId: p.tip_id,
+    bookingUrl: p.booking_url,
+    closed: p.closed,
+    free: p.free,
   }));
   tripStore.set((s) => {
     const asked = { ...s.asked };
@@ -105,13 +113,23 @@ export function usePlanTrip(planId: string) {
       const refresh = () => {
         loadTrip(planId).catch(() => {});
       };
+      // ORG-17
+      const refreshMedia = () => {
+        loadPlaceMedia(planId).catch(() => {});
+      };
       refresh();
+      refreshMedia();
       const channel = supabase
         .channel(`plan-trip-${planId}-${Math.random().toString(36).slice(2, 8)}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'plan_places', filter: `plan_id=eq.${planId}` },
           refresh,
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'place_media', filter: `plan_id=eq.${planId}` },
+          refreshMedia,
         )
         .subscribe();
       return () => {

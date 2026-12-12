@@ -1,6 +1,6 @@
 /**
- * Phase 4A preview blocks on the plan page.
- * STU-11 vibe, STU-12 reward, STU-14 saving entry, ORG-04 trip days.
+ * Blocks on the plan page: STU-11 vibe, STU-12 reward, STU-14 saving entry, ORG-04 trip days.
+ * Saved in Supabase (phase 4B, block 4). The home kits (PAR-04) are still a preview.
  */
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +12,8 @@ import { Button } from '@/components/button';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { countInterests } from '@/lib/interests';
 import { formatDay, formatPrice, today } from '@/lib/plans';
-import { countdown, moreStore, setMore } from '@/preview/more';
+import { markSeen } from '@/lib/extras';
+import { countdown, moreStore } from '@/preview/more';
 import { addDays, partnerMore, partnerStore, weekdayOf } from '@/preview/partner';
 import { tripStore } from '@/preview/trip';
 
@@ -26,19 +27,28 @@ type Person = { id: string; name: string | null; photo: string | null; interests
  * (STU-11 #1) are an open question for the design system.
  */
 export function VibeBlock({ planId, people }: { planId: string; people: Person[] }) {
-  const seen = moreStore.useSnapshot().seenGoing[planId];
   const count = people.length;
-  const newPeople = seen === undefined ? 0 : count - seen;
+  // How many were going the last time I opened the plan. It stays the same while the screen is open.
+  const [seen, setSeen] = useState<{ planId: string; going: number | null } | null>(null);
   useEffect(() => {
-    setMore((s) => (s.seenGoing[planId] === count ? s : { ...s, seenGoing: { ...s.seenGoing, [planId]: count } }));
+    let live = true;
+    markSeen(planId, count)
+      .then((going) => {
+        if (live) setSeen((prev) => (prev?.planId === planId ? prev : { planId, going }));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [planId, count]);
+  const before = seen?.planId === planId ? seen.going : null;
+  const newPeople = before === null ? 0 : count - before;
   if (!count) return null;
   const moods = countInterests(people.map((p) => p.interests)).slice(0, 4);
   return (
     <View style={styles.vibe}>
       <View style={styles.row}>
         <Text style={styles.vibeTitle}>The vibe</Text>
-        <Badge label="Preview" tone="ink" />
       </View>
       {newPeople > 0 ? (
         <Badge label={`Vibe updated by ${newPeople} new ${newPeople === 1 ? 'person' : 'people'}`} tone="lime" />
@@ -83,7 +93,6 @@ export function RewardBanner({ planId, isOrganizer }: { planId: string; isOrgani
     <View style={[styles.reward, !left && styles.rewardEnded]}>
       <View style={styles.row}>
         <Badge label={left ? 'Reward' : 'This offer ended'} tone={left ? 'lime' : 'soft'} />
-        <Badge label="Preview" tone="ink" />
       </View>
       {left ? (
         <>
@@ -110,17 +119,6 @@ export function RewardBanner({ planId, isOrganizer }: { planId: string; isOrgani
   );
 }
 
-/** STU-12 #2: called when a Student taps "Ci sto" while a reward is live. */
-export function claimReward(planId: string, planTitle: string) {
-  const reward = moreStore.get().rewards[planId];
-  if (!reward || !countdown(reward.endsAt)) return null;
-  setMore((s) => ({
-    ...s,
-    myRewards: [{ planId, planTitle, text: reward.text, at: new Date().toISOString() }, ...s.myRewards],
-  }));
-  return reward.text;
-}
-
 // STU-14 ----------------------------------------------------------------------
 
 export function SaveEntry({ planId, priceCents }: { planId: string; priceCents: number | null }) {
@@ -137,15 +135,14 @@ export function SaveEntry({ planId, priceCents }: { planId: string; priceCents: 
 // ORG-04 #2, #3 -----------------------------------------------------------------
 
 export function TripDays({ planId, startsOn, endsOn }: { planId: string; startsOn: string; endsOn: string }) {
-  const { placeInfo } = moreStore.useSnapshot();
   const places = tripStore.useSnapshot().places.filter((p) => p.planId === planId);
   const days: string[] = [];
   for (let d = startsOn; d <= endsOn && days.length < 31; d = addDays(d, 1)) days.push(d);
   const lines = days
     .map((day) => {
       const wd = weekdayOf(day);
-      const closed = places.filter((p) => placeInfo[p.id]?.closed.includes(wd)).map((p) => p.name);
-      const free = places.filter((p) => placeInfo[p.id]?.free.includes(wd)).map((p) => p.name);
+      const closed = places.filter((p) => p.closed.includes(wd)).map((p) => p.name);
+      const free = places.filter((p) => p.free.includes(wd)).map((p) => p.name);
       return { day, closed, free };
     })
     .filter((l) => l.closed.length || l.free.length);
@@ -154,7 +151,6 @@ export function TripDays({ planId, startsOn, endsOn }: { planId: string; startsO
     <View style={styles.days}>
       <View style={styles.row}>
         <Text style={styles.section}>Trip days</Text>
-        <Badge label="Preview" tone="ink" />
       </View>
       {lines.map((l) => (
         <View key={l.day} style={styles.dayCard}>

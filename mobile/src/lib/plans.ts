@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { SpendStyle } from '@/preview/plan-extras';
 
 export type PlanStatus = 'draft' | 'published' | 'cancelled';
 export type MemberStatus = 'requested' | 'accepted' | 'declined';
@@ -21,6 +22,8 @@ export type PlanCard = {
   languages: string[];
   /** ORG-21 */
   cerchia_only: boolean;
+  /** ORG-01 */
+  spend_style: SpendStyle | null;
 };
 
 export type Plan = Omit<PlanCard, 'organizer_name' | 'going_count'> & {
@@ -59,7 +62,7 @@ export type Member = {
 };
 
 const CARD_FIELDS =
-  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count, languages, cerchia_only';
+  'id, kind, title, city, starts_on, ends_on, price_cents, currency, capacity, status, organizer_id, organizer_name, going_count, languages, cerchia_only, spend_style';
 
 export async function listPublishedPlans(city?: string) {
   let query = supabase
@@ -111,7 +114,7 @@ export async function getPlan(id: string, me?: string) {
     supabase
       .from('plans')
       .select(
-        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id, languages, cerchia_only',
+        'id, kind, title, city, description, starts_on, ends_on, price_cents, currency, price_includes, price_excludes, capacity, status, organizer_id, languages, cerchia_only, spend_style',
       )
       .eq('id', id)
       .single(),

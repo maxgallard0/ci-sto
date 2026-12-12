@@ -15,7 +15,6 @@ import {
   Decisions,
   DepositCard,
   HouseRulesCard,
-  missingOptionPrice,
   OrganizerTools,
   PartnerOffers,
   SpendStyleBlock,
@@ -24,7 +23,8 @@ import {
 import { usePlanGroup } from '@/lib/group';
 import { usePlanTrip } from '@/lib/trip';
 import { usePlanData } from '@/lib/plan-data';
-import { claimReward, KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
+import { missingOptionPrice, myReward, usePlanAgreement, usePlanReward } from '@/lib/extras';
+import { KitCards, RewardBanner, SaveEntry, TripDays, VibeBlock } from '@/components/plan-more';
 import { Screen } from '@/components/screen';
 import { SimilarPlans } from '@/components/similar-plans';
 import { ErrorState, Loading } from '@/components/state';
@@ -81,6 +81,8 @@ export default function PlanScreen() {
   usePlanGroup(id);
   usePlanTrip(id);
   usePlanData(id);
+  usePlanAgreement(id);
+  usePlanReward(id);
 
   if (loading && !data) {
     return (
@@ -128,13 +130,16 @@ export default function PlanScreen() {
   const groupInterests = countInterests([organizer?.interests, ...going.map((m) => m.profile?.interests)]);
   const hasPriceDetails = plan.price_includes.length > 0 || plan.price_excludes.length > 0;
 
-  async function run(action: () => PromiseLike<{ error: { message: string } | null }>, done?: () => string | null) {
+  async function run(
+    action: () => PromiseLike<{ error: { message: string } | null }>,
+    done?: () => string | null | Promise<string | null>,
+  ) {
     setBusy(true);
     setActionError(null);
     const { error: actionErr } = await action();
     setBusy(false);
     if (actionErr) setActionError(actionErr.message);
-    else if (done) setActionError(done());
+    else if (done) setActionError(await done());
     await reload();
   }
 
@@ -142,8 +147,8 @@ export default function PlanScreen() {
   const joinRequest = () =>
     run(
       () => supabase.from('plan_members').insert({ plan_id: plan.id }),
-      () => {
-        const reward = claimReward(plan.id, plan.title);
+      async () => {
+        const reward = await myReward(plan.id);
         return reward ? `Request sent. Your reward is saved in your profile: ${reward}.` : null;
       },
     );
@@ -164,7 +169,7 @@ export default function PlanScreen() {
     );
   const publish = () => {
     // ORG-01 #4
-    if (missingOptionPrice(plan.id)) {
+    if (missingOptionPrice(plan.spend_style)) {
       setActionError('Add a price to this option. Open "Spending style" to add it.');
       return;
     }
@@ -232,7 +237,7 @@ export default function PlanScreen() {
       <Text style={styles.meta}>
         {plan.city} · {formatDateRange(plan.starts_on, plan.ends_on)}
       </Text>
-      <SpendStyleBlock planId={plan.id} />
+      <SpendStyleBlock style={plan.spend_style} />
       {/* STU-01 #3, #4 */}
       {!isOrganizer && userId ? (
         answered(myAnswers) ? (

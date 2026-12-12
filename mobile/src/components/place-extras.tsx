@@ -10,30 +10,30 @@ import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
-import { moreStore, setMore, type PlaceInfo } from '@/preview/more';
+import { savePlaceInfo, uploadPlaceMedia } from '@/lib/extras';
+import { moreStore } from '@/preview/more';
 import { WEEKDAYS, type Weekday } from '@/preview/partner';
-
-const EMPTY: PlaceInfo = { bookingUrl: '', closed: [], free: [] };
+import type { Place } from '@/preview/trip';
 
 /**
  * ORG-04: "Book ahead" with a link, and the days a place is closed or free.
  * ORG-17: photos and short videos of the place, with a reminder to ask people in them first.
  */
-export function PlaceExtras({ placeId, isOrganizer }: { placeId: string; isOrganizer: boolean }) {
-  const { placeInfo, media } = moreStore.useSnapshot();
-  const info = placeInfo[placeId] ?? EMPTY;
-  const items = media[placeId] ?? [];
+export function PlaceExtras({ place, me, isOrganizer }: { place: Place; me: string; isOrganizer: boolean }) {
+  const items = moreStore.useSnapshot().media[place.id] ?? [];
   const [editing, setEditing] = useState(false);
-  const [url, setUrl] = useState(info.bookingUrl);
+  const [url, setUrl] = useState(place.bookingUrl);
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // The days show at once; the database catches up.
+  const [days, setDays] = useState<{ closed: Weekday[]; free: Weekday[] } | null>(null);
+  const info = { bookingUrl: place.bookingUrl, closed: days?.closed ?? place.closed, free: days?.free ?? place.free };
 
-  const setInfo = (patch: Partial<PlaceInfo>) =>
-    setMore((s) => ({
-      ...s,
-      placeInfo: { ...s.placeInfo, [placeId]: { ...(s.placeInfo[placeId] ?? EMPTY), ...patch } },
-    }));
-  const toggle = (key: 'closed' | 'free', day: Weekday) =>
-    setInfo({ [key]: info[key].includes(day) ? info[key].filter((d) => d !== day) : [...info[key], day] });
+  const toggle = (key: 'closed' | 'free', day: Weekday) => {
+    const next = info[key].includes(day) ? info[key].filter((d) => d !== day) : [...info[key], day];
+    setDays({ closed: info.closed, free: info.free, [key]: next });
+    savePlaceInfo(place.id, { [key]: next }).catch((e: Error) => setMessage(e.message));
+  };
 
   async function addMedia() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -46,21 +46,33 @@ export function PlaceExtras({ placeId, isOrganizer }: { placeId: string; isOrgan
       quality: 0.8,
     });
     if (result.canceled) return;
-    const added = result.assets.map((a) => ({
-      uri: a.uri,
-      kind: a.type === 'video' ? ('video' as const) : ('image' as const),
-    }));
-    setMore((s) => ({ ...s, media: { ...s.media, [placeId]: [...(s.media[placeId] ?? []), ...added] } }));
-    // ORG-17 #3
-    setMessage('Added. If other people are in it, ask them before you share it with the group.');
+    setUploading(true);
+    setMessage(null);
+    try {
+      const added = await uploadPlaceMedia(place.planId, place.id, me, result.assets);
+      // ORG-17 #3
+      setMessage(
+        added === result.assets.length
+          ? 'Added. If other people are in it, ask them before you share it with the group.'
+          : `Added ${added} of ${result.assets.length}. Each file can be up to 50 MB.`,
+      );
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
   }
 
-  function saveUrl() {
+  async function saveUrl() {
     const value = url.trim();
     if (value && !/^https?:\/\/\S+\.\S+/.test(value)) return setMessage('Write the full link, starting with https://');
-    setInfo({ bookingUrl: value });
-    setEditing(false);
-    setMessage(null);
+    try {
+      await savePlaceInfo(place.id, { booking_url: value });
+      setEditing(false);
+      setMessage(null);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
   }
 
   return (
@@ -90,7 +102,7 @@ export function PlaceExtras({ placeId, isOrganizer }: { placeId: string; isOrgan
 
       {isOrganizer ? (
         <>
-          <Button label="Add photo or video" variant="text" onPress={addMedia} />
+          <Button label="Add photo or video" variant="text" onPress={addMedia} loading={uploading} />
           <Button
             label={editing ? 'Done' : 'Booking and opening days'}
             variant="text"

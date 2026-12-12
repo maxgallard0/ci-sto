@@ -173,7 +173,7 @@ export default function TipsScreen() {
             variant="text"
             onPress={() => Linking.openURL(mapsUrl(p.name, p.where || plan.city))}
           />
-          <PlaceExtras placeId={p.id} isOrganizer={isOrganizer} />
+          <PlaceExtras place={p} me={me} isOrganizer={isOrganizer} />
         </View>
       ))}
       {isOrganizer && !adding ? <Button label="Add a place" variant="text" onPress={() => setAdding('place')} /> : null}

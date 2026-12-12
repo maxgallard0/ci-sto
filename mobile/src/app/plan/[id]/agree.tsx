@@ -7,24 +7,16 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { PersonRow } from '@/components/person-row';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
+import { closeAgreement, remindAgreement, restartAgreement, sendAgreement, usePlanAgreement } from '@/lib/extras';
 import { formatDateRange, formatPrice, getPlan } from '@/lib/plans';
 import { useSession } from '@/lib/session';
 import { useLoad } from '@/lib/use-load';
-import {
-  AGREEMENT_PARTS,
-  daysBetween,
-  exampleAgreementAnswers,
-  parsePrice,
-  updateExtras,
-  useExtras,
-  type Agreement,
-} from '@/preview/plan-extras';
+import { AGREEMENT_PARTS, daysBetween, parsePrice, useExtras } from '@/preview/plan-extras';
 
 const STAYS = ['Hostel', 'Hotel', 'Apartment', 'Mountain hut', 'Camping'];
 
@@ -34,10 +26,24 @@ export default function AgreeScreen() {
   const { session } = useSession();
   const me = session?.user.id ?? '';
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  usePlanAgreement(id);
   const agreement = useExtras(id).agreement;
   const [stay, setStay] = useState('');
   const [budget, setBudget] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function act(action: () => Promise<void>) {
+    setBusy(true);
+    setFormError(null);
+    try {
+      await action();
+    } catch (e) {
+      setFormError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (loading && !data) {
     return (
@@ -63,32 +69,28 @@ export default function AgreeScreen() {
     const cents = parsePrice(budgetText);
     if (!stay.trim()) return setFormError('Choose the type of stay.');
     if (cents === undefined) return setFormError('Write the budget as a number, for example 180.');
-    setFormError(null);
-    const next: Agreement = {
-      sentAt: new Date().toISOString(),
-      dates: formatDateRange(plan.starts_on, plan.ends_on),
-      days: daysBetween(plan.starts_on, plan.ends_on),
-      budgetCents: cents,
-      stay: stay.trim(),
-      answers: exampleAgreementAnswers(going.map((m) => m.user_id)),
-      reminded: {},
-      closedAt: null,
-    };
-    updateExtras(id, (prev) => ({ ...prev, agreement: next }));
+    act(() =>
+      sendAgreement(id, {
+        dates: formatDateRange(plan.starts_on, plan.ends_on),
+        days: daysBetween(plan.starts_on, plan.ends_on),
+        budgetCents: cents,
+        stay: stay.trim(),
+      }),
+    );
   }
 
   // Step 1: set up and send.
   if (!agreement) {
     return (
-      <Screen footer={<Button label="Send to the group" onPress={send} disabled={going.length === 0} />}>
+      <Screen footer={<Button label="Send to the group" onPress={send} disabled={going.length === 0} loading={busy} />}>
         <Button label="Cancel" variant="text" onPress={() => router.back()} />
-        <PreviewBanner />
         <Text style={Type.title}>Get everyone&apos;s OK</Text>
         <Text style={Type.body}>
-          Before you book, everyone who joined confirms the dates, the number of days, the budget and the type of
-          stay.
+          Before you book, everyone who joined confirms the dates, the number of days, the budget and the type of stay.
         </Text>
-        {going.length === 0 ? <Notice>Nobody has joined yet. Accept people first, then ask for their OK.</Notice> : null}
+        {going.length === 0 ? (
+          <Notice>Nobody has joined yet. Accept people first, then ask for their OK.</Notice>
+        ) : null}
         <View style={styles.card}>
           <Text style={styles.label}>Dates</Text>
           <Text style={styles.value}>{formatDateRange(plan.starts_on, plan.ends_on)}</Text>
@@ -120,30 +122,18 @@ export default function AgreeScreen() {
   const missing = going.filter((m) => !agreement.answers[m.user_id]);
   const allAgreed = going.length > 0 && ok.length === going.length;
 
-  const remind = (userId: string) =>
-    updateExtras(id, (prev) => ({
-      ...prev,
-      agreement: prev.agreement && {
-        ...prev.agreement,
-        reminded: { ...prev.agreement.reminded, [userId]: new Date().toISOString() },
-      },
-    }));
-  const closePlan = () =>
-    updateExtras(id, (prev) => ({
-      ...prev,
-      agreement: prev.agreement && { ...prev.agreement, closedAt: new Date().toISOString() },
-    }));
-  const startAgain = () => updateExtras(id, (prev) => ({ ...prev, agreement: undefined }));
+  const remind = (userId: string) => act(() => remindAgreement(id, userId, Object.keys(agreement.reminded)));
+  const closePlan = () => act(() => closeAgreement(id));
+  const startAgain = () => act(() => restartAgreement(id));
 
   return (
     <Screen
       footer={
         agreement.closedAt ? null : allAgreed ? (
-          <Button label="Close the plan" onPress={closePlan} />
+          <Button label="Close the plan" onPress={closePlan} loading={busy} />
         ) : null
       }>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Other people's answers are examples." />
       <Text style={Type.title}>Group OK</Text>
       {agreement.closedAt ? (
         <Notice>The plan is closed. You can book now.</Notice>
@@ -197,6 +187,7 @@ export default function AgreeScreen() {
           }
         />
       ))}
+      {formError ? <Notice>{formError}</Notice> : null}
       {!agreement.closedAt ? <Button label="Change and ask again" variant="text" onPress={startAgain} /> : null}
     </Screen>
   );

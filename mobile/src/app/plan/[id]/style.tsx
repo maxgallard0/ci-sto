@@ -1,22 +1,45 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { PreviewBanner } from '@/components/preview-banner';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
-import { newId, parsePrice, SPEND_LABELS, updateExtras, useExtras } from '@/preview/plan-extras';
+import { saveSpendStyle } from '@/lib/extras';
+import { getPlan } from '@/lib/plans';
+import { useLoad } from '@/lib/use-load';
+import { newId, parsePrice, SPEND_LABELS, type SpendStyle } from '@/preview/plan-extras';
 
 type OptionDraft = { id: string; name: string; label: string; price: string };
 
 /** ORG-01: the Organizer labels the trip by what it spends and saves on, and can split it into options. */
 export default function SpendStyleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const saved = useExtras(id).style;
+  const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  if (loading && !data) {
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
+  }
+  if (error || !data) {
+    return (
+      <Screen>
+        <Button label="Close" variant="text" onPress={() => router.back()} />
+        <ErrorState message={error ?? 'This plan is not available.'} onRetry={reload} />
+      </Screen>
+    );
+  }
+  return <SpendStyleForm planId={id} saved={data.plan.spend_style} />;
+}
+
+function SpendStyleForm({ planId, saved }: { planId: string; saved: SpendStyle | null }) {
   const [label, setLabel] = useState(saved?.label ?? '');
   const [own, setOwn] = useState(saved && !SPEND_LABELS.includes(saved.label as never) ? saved.label : '');
   const [options, setOptions] = useState<OptionDraft[]>(
@@ -28,6 +51,8 @@ export default function SpendStyleScreen() {
     })),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   const chosen = own.trim() || label;
 
@@ -35,7 +60,7 @@ export default function SpendStyleScreen() {
     setOptions((prev) => prev.map((o) => (o.id === optionId ? { ...o, ...patch } : o)));
   }
 
-  function save() {
+  async function save() {
     const next: Record<string, string> = {};
     if (!chosen) next.label = 'Choose a label or write your own.';
     options.forEach((o) => {
@@ -44,9 +69,10 @@ export default function SpendStyleScreen() {
     });
     setErrors(next);
     if (Object.keys(next).length) return;
-    updateExtras(id, (prev) => ({
-      ...prev,
-      style: {
+    setSaving(true);
+    setFailed(null);
+    try {
+      await saveSpendStyle(planId, {
         label: chosen,
         options: options.map((o) => ({
           id: o.id,
@@ -54,15 +80,18 @@ export default function SpendStyleScreen() {
           label: o.label.trim() || chosen,
           priceCents: parsePrice(o.price) ?? null,
         })),
-      },
-    }));
-    router.back();
+      });
+      router.back();
+    } catch (e) {
+      setFailed((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <Screen footer={<Button label="Save" onPress={save} />}>
+    <Screen footer={<Button label="Save" onPress={save} loading={saving} />}>
       <Button label="Cancel" variant="text" onPress={() => router.back()} />
-      <PreviewBanner />
       <Text style={Type.title}>Spending style</Text>
       <Text style={Type.body}>
         Say what the trip spends on and what it saves on. People with the same priorities find it and join.
@@ -131,6 +160,7 @@ export default function SpendStyleScreen() {
         variant="text"
         onPress={() => setOptions((prev) => [...prev, { id: newId(), name: '', label: '', price: '' }])}
       />
+      {failed ? <Notice>{failed}</Notice> : null}
     </Screen>
   );
 }

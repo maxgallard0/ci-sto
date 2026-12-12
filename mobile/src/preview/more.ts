@@ -1,16 +1,12 @@
 /**
- * Preview data for phase 4A. Nothing here is saved in Supabase yet.
- *
- * STU-11 vibe, STU-12 rewards, STU-14 saving plan, STU-21 routes,
- * ORG-04 what to book and when, ORG-17 photos and videos of places.
+ * Cache for STU-12 rewards, STU-14 saving plan, STU-21 routes and ORG-17 photos and
+ * videos of places. Saved in Supabase: src/lib/extras.ts loads them into this store.
  */
 import { createPreviewStore } from '@/preview/store';
-import { type Weekday } from '@/preview/partner';
 
 export type Habit = { id: string; name: string; monthlyCents: number; done: boolean };
 export type Reward = { id: string; text: string; endsAt: string; nextText: string; nextAt: string | null };
 export type Route = { id: string; theme: string; stops: string[]; people: Record<string, string>; createdBy: string };
-export type PlaceInfo = { bookingUrl: string; closed: Weekday[]; free: Weekday[] };
 export type Media = { uri: string; kind: 'image' | 'video' };
 
 type State = {
@@ -20,14 +16,10 @@ type State = {
   rewards: Record<string, Reward>;
   /** STU-12 #2: rewards I got. */
   myRewards: { planId: string; planTitle: string; text: string; at: string }[];
-  /** STU-11 #3: how many people were going when I last opened the plan. */
-  seenGoing: Record<string, number>;
   /** STU-21, per plan. */
   routes: Record<string, Route[]>;
   /** STU-21 #3: the stop I am at, per route. */
   progress: Record<string, number>;
-  /** ORG-04, per place id. */
-  placeInfo: Record<string, PlaceInfo>;
   /** ORG-17, per place id. */
   media: Record<string, Media[]>;
 };
@@ -36,10 +28,8 @@ export const moreStore = createPreviewStore<State>({
   habits: {},
   rewards: {},
   myRewards: [],
-  seenGoing: {},
   routes: {},
   progress: {},
-  placeInfo: {},
   media: {},
 });
 

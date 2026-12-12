@@ -1,10 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
-import { PreviewBanner } from '@/components/preview-banner';
 import { Screen } from '@/components/screen';
 import { ErrorState, Loading } from '@/components/state';
 import { TextField } from '@/components/text-field';
@@ -12,13 +11,19 @@ import { Colors, Fonts, Radius } from '@/constants/theme';
 import { Type } from '@/constants/typography';
 import { formatPrice, getPlan, today } from '@/lib/plans';
 import { useLoad } from '@/lib/use-load';
-import { monthsUntil, moreStore, setMore, weeksUntil, type Habit } from '@/preview/more';
-import { newId, parsePrice } from '@/preview/plan-extras';
+import { addHabit, loadHabits, setHabitDone } from '@/lib/extras';
+import { monthsUntil, moreStore, weeksUntil } from '@/preview/more';
+import { parsePrice } from '@/preview/plan-extras';
 
-/** STU-14: a personal plan to save for a trip. Only on this phone; nobody else sees it. */
+/** STU-14: a personal plan to save for a trip. Nobody else sees it. */
 export default function SaveScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, loading, reload } = useLoad(useCallback(() => getPlan(id), [id]));
+  useFocusEffect(
+    useCallback(() => {
+      loadHabits(id).catch(() => {});
+    }, [id]),
+  );
   const habits = moreStore.useSnapshot().habits[id] ?? [];
   const [name, setName] = useState('');
   const [cost, setCost] = useState('');
@@ -49,23 +54,26 @@ export default function SaveScreen() {
   const progress = price ? Math.min(1, saved / price) : 0;
   const ready = price > 0 && saved >= price;
 
-  const setHabits = (update: (h: Habit[]) => Habit[]) =>
-    setMore((s) => ({ ...s, habits: { ...s.habits, [id]: update(s.habits[id] ?? []) } }));
-
-  function add() {
+  async function add() {
     const cents = parsePrice(cost);
     if (name.trim().length < 2) return setMessage('Write the habit, for example "Netflix".');
     if (!cents) return setMessage('Write how much it costs each month, for example 13.');
-    setHabits((h) => [...h, { id: newId(), name: name.trim(), monthlyCents: cents, done: false }]);
-    setName('');
-    setCost('');
-    setMessage(null);
+    try {
+      await addHabit(id, name.trim(), cents);
+      setName('');
+      setCost('');
+      setMessage(null);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
   }
+  const toggle = (habitId: string, done: boolean) =>
+    setHabitDone(id, habitId, done).catch((e: Error) => setMessage(e.message));
 
   return (
     <Screen>
       <Button label="Close" variant="text" onPress={() => router.back()} />
-      <PreviewBanner note="Only on this phone. Nobody else sees it." />
+      <Text style={styles.meta}>Only you see this.</Text>
       <Text style={Type.title}>Save for {plan.title}</Text>
       <View style={styles.card}>
         <Text style={Type.eyebrow}>The trip costs</Text>
@@ -98,11 +106,7 @@ export default function SaveScreen() {
             Pause {h.name} for {months} {months === 1 ? 'month' : 'months'}
           </Text>
           <Text style={styles.meta}>Saves {formatPrice(h.monthlyCents * months)}</Text>
-          <Button
-            label={h.done ? 'Done' : 'Mark as done'}
-            variant="text"
-            onPress={() => setHabits((list) => list.map((x) => (x.id === h.id ? { ...x, done: !x.done } : x)))}
-          />
+          <Button label={h.done ? 'Done' : 'Mark as done'} variant="text" onPress={() => toggle(h.id, !h.done)} />
         </View>
       ))}
       <TextField label="A HABIT" value={name} onChangeText={setName} placeholder="Netflix" maxLength={40} />

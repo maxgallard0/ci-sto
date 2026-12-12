@@ -1,18 +1,26 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Badge } from '@/components/badge';
 import { Colors, Fonts, Radius } from '@/constants/theme';
+import { loadMyRewards } from '@/lib/extras';
+import { useSession } from '@/lib/session';
 import { moreStore } from '@/preview/more';
 
 /** STU-12 #2: rewards I got for saying "Ci sto" in time. */
 export function MyRewards() {
+  const me = useSession().session?.user.id ?? '';
+  useFocusEffect(
+    useCallback(() => {
+      if (me) loadMyRewards(me).catch(() => {});
+    }, [me]),
+  );
   const rewards = moreStore.useSnapshot().myRewards;
   if (!rewards.length) return null;
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
         <Text style={styles.section}>My rewards</Text>
-        <Badge label="Preview" tone="ink" />
       </View>
       {rewards.map((r) => (
         <View key={r.at} style={styles.card}>
