@@ -49,23 +49,33 @@ The app uses [Supabase](https://supabase.com) for accounts and data.
 
 ## Build and ship to iPhone (TestFlight)
 
-This needs the Apple Developer account (Max) and an Expo account. Run it on a Mac or PC, in `mobile/`:
+Max builds the app with Xcode and his Apple Developer account. This needs a Mac with Xcode (from the App Store), Node.js and CocoaPods (`brew install cocoapods`).
+
+1. In `mobile/`, install the packages and make sure `.env` has the Supabase URL and publishable key (see "Backend: Supabase" above).
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest init
-npx eas-cli@latest build --platform ios --profile production --auto-submit
+npm install
 ```
 
-- `init` links the app to the Expo account and adds its project ID to `app.json`. Commit that change.
-- `build` asks for the Apple ID once. Let EAS create the certificates and the app in App Store Connect.
-- EAS builds in the cloud, so you do not need a Mac. When it finishes, the build appears in App Store Connect under TestFlight after about 10–30 minutes.
-- The Supabase URL and publishable key for builds are in `eas.json`. They are public by design.
+2. Generate the iOS project. The `ios/` folder is generated from `app.json`. Do not commit it or edit it by hand: run this again after you change `app.json` or add a package with native code.
+
+```bash
+npx expo prebuild --platform ios --clean
+```
+
+3. Open the `.xcworkspace` file in `ios/` with Xcode (not the `.xcodeproj`).
+4. Select the app target, then **Signing & Capabilities**: turn on "Automatically manage signing" and choose your Apple Developer team.
+5. In [App Store Connect](https://appstoreconnect.apple.com), create the app once: **Apps**, **+**, **New App**, with the bundle ID from `app.json`.
+6. In Xcode, under **General**, check the version (`1.0.0`) and raise the build number for every upload (1, 2, 3 ...).
+7. Choose **Any iOS Device (arm64)** as the destination, then **Product**, **Archive**. When it finishes, the Organizer opens: **Distribute App**, **App Store Connect**, **Upload**.
+8. After 10–30 minutes the build is in App Store Connect under **TestFlight**. Internal testers (people in the App Store Connect team, up to 100) can install it at once. External testers need a beta review by Apple the first time, usually about a day.
+
+EAS (Expo's cloud build, `eas.json`) is the other way. It uses the same Apple Developer account and does not need a Mac.
 
 ## Open questions
 
 - Bundle ID: `com.cisto.app` is a placeholder. It cannot change after the first upload to App Store Connect.
-- App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
+- App icon and splash: the white hand mark on blue for the icon, and the blue logo on cream for the splash. They come from `docs/brand/`.
 - University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
 - Partner accounts: not built yet. For now a Partner joins through an invitation from Max. The Partner screens are a preview under Profile, "See the app as a Partner".
 - Times are typed as text (`HH:MM`). Dates use a calendar picker.
