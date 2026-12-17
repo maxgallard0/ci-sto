@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: macos-latest
+    # Intel Mac: GitHub's Apple-chip Macs are often full and the job is cancelled after 15 minutes.
+    runs-on: macos-15-intel
     environment: testflight
     timeout-minutes: 60
     defaults:
@@ -54,6 +55,16 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.setup.outputs.ready == 'true'
+
+      - name: Use the newest Xcode
+        if: steps.setup.outputs.ready == 'true'
+        working-directory: .
+        # Apple only accepts uploads built with Xcode 26 or newer.
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then echo "No Xcode 26 on this Mac." >> "$GITHUB_STEP_SUMMARY"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
 
       - uses: actions/setup-node@v4
         if: steps.setup.outputs.ready == 'true'
