@@ -47,25 +47,30 @@ The app uses [Supabase](https://supabase.com) for accounts and data.
 - Each new user gets a row in `profiles`.
 - In the Supabase dashboard, the "Magic Link" email template must show the code: `{{ .Token }}`.
 
-## Build and ship to iPhone (TestFlight)
+## Ship to iPhone with TestFlight
 
-This needs the Apple Developer account (Max) and an Expo account. Run it on a Mac or PC, in `mobile/`:
+GitHub builds the app and uploads it to TestFlight, the same way as the DRIs app. The workflow is `.github/workflows/ios-testflight.yml`. It runs on every merge to `main` that changes `mobile/`, and by hand from **Actions**, **iOS TestFlight**, **Run workflow**. Nobody needs a Mac.
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest init
-npx eas-cli@latest build --platform ios --profile production --auto-submit
-```
+### One-time setup (Max)
 
-- `init` links the app to the Expo account and adds its project ID to `app.json`. Commit that change.
-- `build` asks for the Apple ID once. Let EAS create the certificates and the app in App Store Connect.
-- EAS builds in the cloud, so you do not need a Mac. When it finishes, the build appears in App Store Connect under TestFlight after about 10–30 minutes.
-- The Supabase URL and publishable key for builds are in `eas.json`. They are public by design.
+1. In the Apple Developer site, **Certificates, Identifiers & Profiles**, **Identifiers**: register the App ID with the bundle ID from `app.json` (`it.cisto.app`, registered by Max on 17 December 2026). It cannot change after the first upload. `com.cisto.app` belongs to another Apple account.
+2. In [App Store Connect](https://appstoreconnect.apple.com): **Apps**, **+**, **New App**, iOS, with that bundle ID. The app name must be free in the App Store.
+3. In this repository on GitHub: **Settings**, **Environments**, **New environment**, named `testflight`. Under **Deployment branches**, allow only `main`. Add:
+   - Secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_PRIVATE_KEY`. The App Store Connect API key is for the whole account, so the DRIs key works. Copy the private key with `pbcopy < ~/Downloads/AuthKey_<KEY_ID>.p8` so it pastes whole.
+   - Variable `APPLE_TEAM_ID`, the team ID of the Apple Developer account.
+4. Run the workflow once by hand. After 10–30 minutes the build is in App Store Connect under **TestFlight**.
+5. In TestFlight, create an internal group and add the testers. Internal testers (people in the App Store Connect team, up to 100) install at once. External testers need a beta review by Apple the first time, usually about a day.
+
+Without the secrets, the workflow stops at the start and says what is missing in the run summary.
+
+### Build by hand with Xcode
+
+On a Mac with Xcode and CocoaPods, in `mobile/`: run `npm install`, then `npx expo prebuild --platform ios --clean`. Open `ios/Cisto.xcworkspace`, choose your team under **Signing & Capabilities**, raise the build number, then **Product**, **Archive**, **Distribute App**, **App Store Connect**. The `ios/` folder is generated from `app.json`: do not commit it, and do not commit the change prebuild makes to `package.json`.
 
 ## Open questions
 
-- Bundle ID: `com.cisto.app` is a placeholder. It cannot change after the first upload to App Store Connect.
-- App icon and splash: still the Expo defaults. They need a square 1024 × 1024 icon made from the logo.
+- Bundle ID: `it.cisto.app`, for iOS and Android. It cannot change after the first upload.
+- App icon and splash: the white hand mark on blue for the icon, and the blue logo on cream for the splash. They come from `docs/brand/`.
 - University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
 - Partner accounts: not built yet. For now a Partner joins through an invitation from Max. The Partner screens are a preview under Profile, "See the app as a Partner".
 - Times are typed as text (`HH:MM`). Dates use a calendar picker.
