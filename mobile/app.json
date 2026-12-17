@@ -8,7 +8,7 @@
     "scheme": "cisto",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.cisto.app",
+      "bundleIdentifier": "it.cisto.app",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.cisto.app"
+      "package": "it.cisto.app"
     },
     "web": {
       "output": "single",

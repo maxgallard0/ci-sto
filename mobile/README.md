@@ -53,7 +53,7 @@ GitHub builds the app and uploads it to TestFlight, the same way as the DRIs app
 
 ### One-time setup (Max)
 
-1. In the Apple Developer site, **Certificates, Identifiers & Profiles**, **Identifiers**: register the App ID with the bundle ID from `app.json` (`com.cisto.app`). It cannot change after the first upload.
+1. In the Apple Developer site, **Certificates, Identifiers & Profiles**, **Identifiers**: register the App ID with the bundle ID from `app.json` (`it.cisto.app`, registered by Max on 17 December 2026). It cannot change after the first upload. `com.cisto.app` belongs to another Apple account.
 2. In [App Store Connect](https://appstoreconnect.apple.com): **Apps**, **+**, **New App**, iOS, with that bundle ID. The app name must be free in the App Store.
 3. In this repository on GitHub: **Settings**, **Environments**, **New environment**, named `testflight`. Under **Deployment branches**, allow only `main`. Add:
    - Secrets `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_PRIVATE_KEY`. The App Store Connect API key is for the whole account, so the DRIs key works. Copy the private key with `pbcopy < ~/Downloads/AuthKey_<KEY_ID>.p8` so it pastes whole.
@@ -69,7 +69,7 @@ On a Mac with Xcode and CocoaPods, in `mobile/`: run `npm install`, then `npx ex
 
 ## Open questions
 
-- Bundle ID: `com.cisto.app` is a placeholder. It cannot change after the first upload to App Store Connect.
+- Bundle ID: `it.cisto.app`, for iOS and Android. It cannot change after the first upload.
 - App icon and splash: the white hand mark on blue for the icon, and the blue logo on cream for the splash. They come from `docs/brand/`.
 - University domains: the list starts with `mail.polimi.it` and `polimi.it`. Confirm it before launch.
 - Partner accounts: not built yet. For now a Partner joins through an invitation from Max. The Partner screens are a preview under Profile, "See the app as a Partner".
