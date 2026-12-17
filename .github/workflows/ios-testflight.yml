@@ -83,6 +83,9 @@ jobs:
 
       - name: Archive
         if: steps.setup.outputs.ready == 'true'
+        # The archive is built without signing. Signing with a development certificate here
+        # would create a new certificate on every run, and Apple allows only a few.
+        # The upload step signs the app with Apple's cloud-managed distribution certificate.
         run: |
           xcodebuild archive \
             -workspace ios/Cisto.xcworkspace \
@@ -90,12 +93,10 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Cisto.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Upload to TestFlight
         if: steps.setup.outputs.ready == 'true'
