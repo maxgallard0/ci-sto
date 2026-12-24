@@ -25,8 +25,9 @@ concurrency:
 
 jobs:
   testflight:
-    # Intel Mac: GitHub's Apple-chip Macs are often full and the job is cancelled after 15 minutes.
-    runs-on: macos-15-intel
+    # Apple-chip Mac: it has Xcode 26.4 or newer, which the Expo native code needs.
+    # The Intel Macs only have Xcode 26.3, and the build fails there.
+    runs-on: macos-latest
     environment: testflight
     timeout-minutes: 60
     defaults:
